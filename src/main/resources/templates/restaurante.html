@@ -11,7 +11,7 @@
     <!-- Portada -->
     <div class="relative h-[300px] w-full rounded-3xl overflow-hidden flex flex-col justify-center items-center p-8 mt-8 text-center">
         <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent -z-10"></div>
-        <div class="absolute inset-0 bg-cover bg-center scale-105 blur-[1px] brightness-90 -z-20"
+        <div id="portada-img" class="absolute inset-0 bg-cover bg-center scale-105 blur-[1px] brightness-90 -z-20"
              style="background-image: url('https://th.bing.com/th/id/R.ec6bf82064d04642edacc92026c44f1c?rik=1iFxq0nAIXuesA&pid=ImgRaw&r=0');"></div>
         <h1 id="r-nombre" class="text-5xl font-bold text-white drop-shadow-lg relative z-10"></h1>
         <a id="link-gestionar" href="#" class="hidden relative z-10 mt-4 px-5 py-2 bg-white/90 hover:bg-white text-gray-800 text-sm font-semibold rounded-xl shadow">
@@ -168,6 +168,9 @@
   const soyAdmin = !!sesion && sesion.rol === 'administrador';
 
   const idRest = location.pathname.split('/').pop();
+  // foto del restaurante: /img/restaurantes/<id>.jpg (si no existe, queda la foto de siempre)
+  document.getElementById('portada-img').style.backgroundImage =
+    "url('/img/restaurantes/" + idRest + ".jpg'), url('https://th.bing.com/th/id/R.ec6bf82064d04642edacc92026c44f1c?rik=1iFxq0nAIXuesA&pid=ImgRaw&r=0')";
   const $ = id => document.getElementById(id);
   let actual = null;   // restaurante cargado (se usa para el PUT)
 
