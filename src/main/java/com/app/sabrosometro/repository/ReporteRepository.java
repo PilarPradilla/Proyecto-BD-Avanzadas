@@ -42,6 +42,48 @@ public class ReporteRepository {
                         rs.getInt("usuarios"), rs.getInt("en_favoritos"), rs.getInt("por_visitar")));
     }
 
+    /**
+     * P5 para UN restaurante: cuántas personas lo tienen en cada lista. Devuelve vacío si el restaurante no existe.
+     * El ícono de favoritos usa "enFavoritos" (solo la lista 'favorito', no 'por_visitar').
+     */
+    public java.util.Optional<FavoritosPorRestaurante> favoritosDeRestaurante(int idRestaurante) {
+        return jdbc.query("""
+                SELECT r.id_restaurante, r.nombre,
+                       COUNT(f.id_favorito)                                        AS usuarios,
+                       COUNT(f.id_favorito) FILTER (WHERE f.tipo_lista = 'favorito')    AS en_favoritos,
+                       COUNT(f.id_favorito) FILTER (WHERE f.tipo_lista = 'por_visitar') AS por_visitar
+                  FROM restaurante r
+                  LEFT JOIN favorito f ON f.id_restaurante = r.id_restaurante
+                 WHERE r.id_restaurante = ?
+                 GROUP BY r.id_restaurante, r.nombre
+                """,
+                (rs, n) -> new FavoritosPorRestaurante(rs.getInt("id_restaurante"), rs.getString("nombre"),
+                        rs.getInt("usuarios"), rs.getInt("en_favoritos"), rs.getInt("por_visitar")),
+                idRestaurante).stream().findFirst();
+    }
+
+    /**
+     * P9 para UN restaurante (panel del dueño): platos que cuestan más que el promedio de ESE restaurante.
+     * Se compara contra el promedio sin redondear; el redondeo es solo para mostrarlo.
+     */
+    public List<PlatoSobrePromedio> platosSobrePromedioDeRestaurante(int idRestaurante) {
+        return jdbc.query("""
+                SELECT p.id_plato, p.nombre AS plato, r.nombre AS restaurante, p.precio,
+                       ROUND(a.promedio, 2) AS precio_promedio
+                  FROM plato p
+                  JOIN restaurante r ON r.id_restaurante = p.id_restaurante
+                  JOIN (SELECT id_restaurante, AVG(precio) AS promedio
+                          FROM plato WHERE id_restaurante = ? GROUP BY id_restaurante) a
+                    ON a.id_restaurante = p.id_restaurante
+                 WHERE p.precio > a.promedio
+                 ORDER BY p.precio DESC, p.nombre
+                """,
+                (rs, n) -> new PlatoSobrePromedio(rs.getInt("id_plato"), rs.getString("plato"),
+                        rs.getString("restaurante"), rs.getBigDecimal("precio"),
+                        rs.getBigDecimal("precio_promedio")),
+                idRestaurante);
+    }
+
     /** P8: los cinco platos más caros del catálogo (a igual precio, orden alfabético). */
     public List<PlatoCaro> platosMasCaros() {
         return jdbc.query("""
