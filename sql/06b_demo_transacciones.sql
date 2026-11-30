@@ -1,9 +1,5 @@
--- =====================================================================
--- 06b_demo_transacciones.sql - demostraciones (ids de 02_datos.sql)
--- usuario 1 = admin Diana · 3 = dueño Carlos · 8 = Andrés · 14 = suspendido
--- restaurante 1 = Pan y Café La Esquina · 6 = Al Zaatar (sin calificaciones)
--- Ejecutar con: psql -a -d <bd> -f 06b_demo_transacciones.sql
--- =====================================================================
+-- 06b_demo_transacciones.sql: BEGIN, COMMIT, ROLLBACK y SAVEPOINT
+-- Usa los ids de 02_datos.sql. Correr con: psql -a -d <bd> -f 06b_demo_transacciones.sql
 SET client_encoding = 'UTF8';
 \echo '--- Estado inicial'
 SELECT id_restaurante, promedio_general, total_calificaciones FROM restaurante WHERE id_restaurante = 6;

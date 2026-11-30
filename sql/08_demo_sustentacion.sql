@@ -1,9 +1,5 @@
--- =====================================================================
--- SABROSOMETRO - guion de demo para la sustentación (~8 min)
--- Ejecutar en psql o pgAdmin, sección por sección, sobre la BD recién
--- creada con 01,02,03,05,06,07. Usuarios: 1 admin Diana · 3 dueño Carlos
--- 6 Juan · 8 Andrés · 13 Paula · 14 Mauricio (SUSPENDIDO). Restaurante 6 = Al Zaatar (sin reseñas).
--- =====================================================================
+-- 08_demo_sustentacion.sql: guion de la demo, se corre sección por sección
+-- Usuarios: 1 admin, 3 dueño, 6 y 8 clientes, 14 suspendido. Restaurante 6 = Al Zaatar (sin reseñas)
 \echo '=== 1. DATOS: filas por tabla'
 SELECT 'usuario' t, count(*) FROM usuario UNION ALL SELECT 'restaurante', count(*) FROM restaurante
 UNION ALL SELECT 'plato', count(*) FROM plato UNION ALL SELECT 'calificacion_restaurante', count(*) FROM calificacion_restaurante

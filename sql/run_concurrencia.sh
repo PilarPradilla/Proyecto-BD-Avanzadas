@@ -1,8 +1,6 @@
 #!/bin/bash
-# Demostración de concurrencia con dos sesiones psql reales.
-# Uso (como usuario con permiso sobre la BD):  ./run_concurrencia.sh <bd> [comando_psql]
-# En el sandbox: ./run_concurrencia.sh final_conc "su postgres -c"
-# Requiere haber ejecutado 01..06 en la BD. Deja la BD en el estado en que la encontró.
+# Concurrencia con dos sesiones psql reales.
+# Uso: ./run_concurrencia.sh <bd>   (antes hay que haber corrido 01 a 06)
 DB=${1:-sabrosometro}
 Q() { psql -X -q -d "$DB" "$@"; }
 
