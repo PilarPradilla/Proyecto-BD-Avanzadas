@@ -1,0 +1,14 @@
+SABROSOMETRO - Entrega final - scripts SQL (PostgreSQL 16)
+Orden de ejecución sobre una base de datos VACÍA (cada archivo completo, sin errores):
+  01_create.sql                 tablas, restricciones, índices, vista         (Entrega 2, sin cambios)
+  02_datos.sql                  datos de prueba                               (Entrega 2, sin cambios)
+  03_procedimientos_triggers.sql  3 procedimientos + triggers RN-13/14/15     (Entrega 2, sin cambios)
+  05_funciones.sql              6 funciones + pr_recalcular_promedios (corrige promedios en 0 tras 02)
+  06_transacciones.sql          corrige trigger RN-14 en comentarios + pr_suspender_usuario + pr_ajustar_precios_menu
+  07_concurrencia.sql           trigger RN-13 con bloqueo de fila (evita lost update)
+Pruebas / evidencias (no son parte de la construcción):
+  04_pruebas.sql                pruebas de restricciones y casos de uso (Entrega 2)
+  06b_demo_transacciones.sql    BEGIN/COMMIT/ROLLBACK/SAVEPOINT  -> salidas_transacciones.txt
+  run_concurrencia.sh           dos sesiones psql reales (lost update, doble envío, deadlock, aislamiento) -> salidas_concurrencia.txt
+Nota: la base de la app Spring Boot se llama "Sabrosometro" (application.properties).
+  08_demo_sustentacion.sql      guion de la demo (probado)

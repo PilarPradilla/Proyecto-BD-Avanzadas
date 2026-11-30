@@ -1,0 +1,154 @@
+-- =====================================================================
+-- 06b_demo_transacciones.sql - demostraciones (ids de 02_datos.sql)
+-- usuario 1 = admin Diana · 3 = dueño Carlos · 8 = Andrés · 14 = suspendido
+-- restaurante 1 = Pan y Café La Esquina · 6 = Al Zaatar (sin calificaciones)
+-- Ejecutar con: psql -a -d <bd> -f 06b_demo_transacciones.sql
+-- =====================================================================
+SET client_encoding = 'UTF8';
+SET
+\echo '--- Estado inicial'
+--- Estado inicial
+SELECT id_restaurante, promedio_general, total_calificaciones FROM restaurante WHERE id_restaurante = 6;
+ id_restaurante | promedio_general | total_calificaciones 
+----------------+------------------+----------------------
+              6 |             0.00 |                    0
+(1 row)
+\echo '=== D1. ATOMICIDAD con ROLLBACK: reseña de prueba y se deshace'
+=== D1. ATOMICIDAD con ROLLBACK: reseña de prueba y se deshace
+BEGIN;
+BEGIN
+CALL pr_registrar_resena(8, 6, 5::smallint, 5::smallint, 5::smallint, 5::smallint, 'Excelente');
+CALL
+SELECT 'dentro de la transacción' AS donde, promedio_general, total_calificaciones FROM restaurante WHERE id_restaurante = 6;
+          donde           | promedio_general | total_calificaciones 
+--------------------------+------------------+----------------------
+ dentro de la transacción |             5.00 |                    1
+(1 row)
+ROLLBACK;
+ROLLBACK
+SELECT 'después del ROLLBACK' AS donde, promedio_general, total_calificaciones FROM restaurante WHERE id_restaurante = 6;
+        donde         | promedio_general | total_calificaciones 
+----------------------+------------------+----------------------
+ después del ROLLBACK |             0.00 |                    0
+(1 row)
+\echo '=== D2. COMMIT: la reseña queda y el trigger RN-13 actualiza el promedio'
+=== D2. COMMIT: la reseña queda y el trigger RN-13 actualiza el promedio
+BEGIN;
+BEGIN
+CALL pr_registrar_resena(8, 6, 5::smallint, 4::smallint, 5::smallint, 4::smallint, 'Muy buen falafel');
+CALL
+COMMIT;
+COMMIT
+SELECT promedio_general, total_calificaciones FROM restaurante WHERE id_restaurante = 6;
+ promedio_general | total_calificaciones 
+------------------+----------------------
+             4.50 |                    1
+(1 row)
+\echo '=== D3. SAVEPOINT: dos reseñas, la segunda falla y solo se deshace esa'
+=== D3. SAVEPOINT: dos reseñas, la segunda falla y solo se deshace esa
+BEGIN;
+BEGIN
+CALL pr_registrar_resena(9, 6, 4::smallint, 4::smallint, 4::smallint, 4::smallint, NULL);
+CALL
+SAVEPOINT antes_segunda;
+SAVEPOINT
+-- usuario 14 está suspendido: el trigger RN-14 / el procedimiento lo rechazan
+CALL pr_registrar_resena(14, 6, 1::smallint, 1::smallint, 1::smallint, 1::smallint, NULL);
+ERROR:  El usuario 14 está suspendido y no puede registrar reseñas
+CONTEXT:  PL/pgSQL function pr_registrar_resena(integer,integer,smallint,smallint,smallint,smallint,text) line 17 at RAISE
+ROLLBACK TO SAVEPOINT antes_segunda;
+ROLLBACK
+COMMIT;
+COMMIT
+SELECT promedio_general, total_calificaciones FROM restaurante WHERE id_restaurante = 6;
+ promedio_general | total_calificaciones 
+------------------+----------------------
+             4.25 |                    2
+(1 row)
+\echo '=== D4. TODO-O-NADA: suspender a un usuario y ocultar sus comentarios en una sola operación'
+=== D4. TODO-O-NADA: suspender a un usuario y ocultar sus comentarios en una sola operación
+SELECT estado, (SELECT count(*) FROM comentario WHERE id_usuario = 8 AND visible) AS comentarios_visibles FROM usuario WHERE id_usuario = 8;
+ estado | comentarios_visibles 
+--------+----------------------
+ activo |                    4
+(1 row)
+CALL pr_suspender_usuario(1, 8);
+ p_comentarios_ocultos 
+-----------------------
+                     4
+(1 row)
+SELECT estado, (SELECT count(*) FROM comentario WHERE id_usuario = 8 AND visible) AS comentarios_visibles FROM usuario WHERE id_usuario = 8;
+   estado   | comentarios_visibles 
+------------+----------------------
+ suspendido |                    0
+(1 row)
+\echo '--- usuario ya suspendido, usuario inexistente y un cliente actuando como administrador (los tres deben fallar sin cambiar nada)'
+--- usuario ya suspendido, usuario inexistente y un cliente actuando como administrador (los tres deben fallar sin cambiar nada)
+CALL pr_suspender_usuario(1, 8);
+ERROR:  El usuario 8 ya está suspendido
+CONTEXT:  PL/pgSQL function pr_suspender_usuario(integer,integer,integer) line 17 at RAISE
+CALL pr_suspender_usuario(1, 9999);
+ERROR:  El usuario 9999 no existe
+CONTEXT:  PL/pgSQL function pr_suspender_usuario(integer,integer,integer) line 12 at RAISE
+CALL pr_suspender_usuario(9, 10);
+ERROR:  Solo un administrador activo puede suspender usuarios (id=9)
+CONTEXT:  PL/pgSQL function pr_suspender_usuario(integer,integer,integer) line 6 at RAISE
+\echo '--- se revierte la demostración'
+--- se revierte la demostración
+UPDATE usuario SET estado = 'activo' WHERE id_usuario = 8;
+UPDATE 1
+UPDATE comentario SET visible = true WHERE id_usuario = 8;
+UPDATE 4
+\echo '=== D5. pr_ajustar_precios_menu: +10 % y verificación del historial (RN-15)'
+=== D5. pr_ajustar_precios_menu: +10 % y verificación del historial (RN-15)
+SELECT id_plato, nombre, precio FROM plato WHERE id_restaurante = 1 ORDER BY id_plato LIMIT 3;
+ id_plato |       nombre        |  precio  
+----------+---------------------+----------
+        1 | Torta de zanahoria  | 11000.00
+        2 | Pan de bono (2 und) |  8000.00
+        3 | Sándwich de pernil  | 16000.00
+(3 rows)
+CALL pr_ajustar_precios_menu(3, 1, 10);
+ p_platos_modificados 
+----------------------
+                    5
+(1 row)
+SELECT id_plato, nombre, precio FROM plato WHERE id_restaurante = 1 ORDER BY id_plato LIMIT 3;
+ id_plato |       nombre        |  precio  
+----------+---------------------+----------
+        1 | Torta de zanahoria  | 12100.00
+        2 | Pan de bono (2 und) |  8800.00
+        3 | Sándwich de pernil  | 17600.00
+(3 rows)
+SELECT p.nombre, h.precio_anterior, h.precio_nuevo FROM historial_precio_plato h JOIN plato p USING (id_plato) WHERE p.id_restaurante = 1 ORDER BY h.id_historial LIMIT 3;
+       nombre        | precio_anterior | precio_nuevo 
+---------------------+-----------------+--------------
+ Torta de zanahoria  |        11000.00 |     12100.00
+ Pan de bono (2 und) |         8000.00 |      8800.00
+ Sándwich de pernil  |        16000.00 |     17600.00
+(3 rows)
+\echo '=== D6. ATOMICIDAD: ajuste que desborda NUMERIC(10,2) revierte TODO el menú'
+=== D6. ATOMICIDAD: ajuste que desborda NUMERIC(10,2) revierte TODO el menú
+SELECT count(*) AS historial_antes FROM historial_precio_plato;
+ historial_antes 
+-----------------
+               5
+(1 row)
+CALL pr_ajustar_precios_menu(3, 1, 99999999999);
+ERROR:  numeric field overflow
+DETAIL:  A field with precision 10, scale 2 must round to an absolute value less than 10^8.
+CONTEXT:  SQL statement "UPDATE plato
+       SET precio = ROUND(precio * (1 + p_porcentaje / 100.0), 2),
+           id_usuario_modifico = p_id_dueno
+     WHERE id_restaurante = p_id_restaurante"
+PL/pgSQL function pr_ajustar_precios_menu(integer,integer,numeric,integer) line 13 at SQL statement
+SELECT count(*) AS historial_despues FROM historial_precio_plato;
+ historial_despues 
+-------------------
+                 5
+(1 row)
+\echo '--- dueño equivocado'
+--- dueño equivocado
+CALL pr_ajustar_precios_menu(4, 1, 5);
+ERROR:  El usuario 4 no es el dueño del restaurante 1
+CONTEXT:  PL/pgSQL function pr_ajustar_precios_menu(integer,integer,numeric,integer) line 7 at RAISE
