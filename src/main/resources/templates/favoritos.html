@@ -15,38 +15,60 @@
   const lista = document.getElementById('lista');
   if (!sesion) return;   // base.html ya redirige al login
 
-  fetch('/favorito/mios')
-    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(pintar)
+  // Cada sección es una lista distinta de la tabla favorito (tipo_lista)
+  const SECCIONES = [
+    { tipo: 'favorito',    titulo: 'Favoritos',   icono: 'fa-heart',    vacio: 'Aún no tienes restaurantes favoritos.' },
+    { tipo: 'por_visitar', titulo: 'Por visitar', icono: 'fa-bookmark', vacio: 'Aún no tienes restaurantes por visitar.' }
+  ];
+
+  Promise.all(SECCIONES.map(s =>
+    fetch('/favorito/mios?tipo=' + s.tipo).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  ))
+    .then(listas => SECCIONES.forEach((s, i) => seccion(s, listas[i])))
     .catch(() => {
-      lista.innerHTML = '<p class="text-center text-gray-500">No se pudieron cargar tus favoritos.</p>';
+      lista.innerHTML = '<p class="text-center text-gray-500">No se pudieron cargar tus listas.</p>';
     });
 
-  function pintar(restaurantes) {
+  function seccion(def, restaurantes) {
+    const bloque = document.createElement('section');
+    bloque.className = 'mb-10';
+    bloque.dataset.lista = def.tipo;
+    bloque.innerHTML =
+      '<h2 class="text-2xl font-semibold text-gray-700 border-b border-gray-200 pb-2 flex items-center gap-2">' +
+        '<i class="fa-solid ' + def.icono + ' text-red-500"></i><span class="s-titulo"></span>' +
+        '<span class="s-total text-sm font-normal text-gray-400"></span></h2>' +
+      '<div class="s-items"></div>';
+    bloque.querySelector('.s-titulo').textContent = def.titulo;
+    bloque.querySelector('.s-total').textContent = '(' + restaurantes.length + ')';
+    const items = bloque.querySelector('.s-items');
     if (restaurantes.length === 0) {
-      lista.innerHTML = '<p class="text-center text-gray-500">Aún no tienes restaurantes favoritos.</p>';
-      return;
+      items.innerHTML = '<p class="text-center text-gray-500 my-6 s-vacio"></p>';
+      items.querySelector('.s-vacio').textContent = def.vacio;
+    } else {
+      restaurantes.forEach(r => items.appendChild(tarjeta(r)));
     }
-    restaurantes.forEach(r => {
-      const a = document.createElement('a');
-      a.href = '/restaurante/' + r.idRestaurante;
-      a.className = 'restaurante block';
-      a.innerHTML =
-        '<div class="w-full flex flex-wrap my-8 bg-gray-50 rounded-xl">' +
-          '<div class="relative w-2/5 rounded-xl">' +
-            '<img class="rounded-xl w-full" alt="" src="https://th.bing.com/th/id/R.ec6bf82064d04642edacc92026c44f1c?rik=1iFxq0nAIXuesA&pid=ImgRaw&r=0">' +
-          '</div>' +
-          '<div class="m-8">' +
-            '<h3 class="text-xl font-bold t-nombre"></h3>' +
-            '<p class="t-tipo"></p><p class="t-dir"></p><p class="t-zona text-gray-500"></p>' +
-          '</div>' +
-        '</div>';
-      a.querySelector('.t-nombre').textContent = r.nombre;
-      a.querySelector('.t-tipo').textContent = r.tipoComida;
-      a.querySelector('.t-dir').textContent = r.direccion;
-      a.querySelector('.t-zona').textContent = r.zona;
-      lista.appendChild(a);
-    });
+    lista.appendChild(bloque);
+  }
+
+  function tarjeta(r) {
+    const a = document.createElement('a');
+    a.href = '/restaurante/' + r.idRestaurante;
+    a.className = 'restaurante block';
+    a.innerHTML =
+      '<div class="w-full flex flex-wrap my-8 bg-gray-50 rounded-xl">' +
+        '<div class="relative w-2/5 rounded-xl">' +
+          '<img class="rounded-xl w-full" alt="" src="https://th.bing.com/th/id/R.ec6bf82064d04642edacc92026c44f1c?rik=1iFxq0nAIXuesA&pid=ImgRaw&r=0">' +
+        '</div>' +
+        '<div class="m-8">' +
+          '<h3 class="text-xl font-bold t-nombre"></h3>' +
+          '<p class="t-tipo"></p><p class="t-dir"></p><p class="t-zona text-gray-500"></p>' +
+        '</div>' +
+      '</div>';
+    a.querySelector('.t-nombre').textContent = r.nombre;
+    a.querySelector('.t-tipo').textContent = r.tipoComida;
+    a.querySelector('.t-dir').textContent = r.direccion;
+    a.querySelector('.t-zona').textContent = r.zona;
+    return a;
   }
 })();
 </script>

@@ -37,11 +37,12 @@ public class PlatoService {
         if (p.getNombre() == null || p.getNombre().isBlank()) {
             throw new NegocioException("El nombre del plato es obligatorio");
         }
-        validarPrecio(p.getPrecio());                                  // RN-07 (el CHECK lo respalda)
+        ValidacionPrecio.validar(p.getPrecio(), "El plato");           // RN-07 (el CHECK lo respalda)
         p.setNombre(p.getNombre().trim());
         p.setIdUsuarioModifico(actor.getIdUsuario());
         try {
-            return platos.save(p);
+            Plato guardado = platos.save(p);
+            return platos.findById(guardado.getIdPlato()).orElse(guardado);   // con el precio ya redondeado por la BD
         } catch (DuplicateKeyException e) {
             throw new ConflictoException("Ya existe un plato con ese nombre en este restaurante");
         }
@@ -57,7 +58,7 @@ public class PlatoService {
         if (actual == null) return Optional.empty();
         autorizar(actual.getIdRestaurante(), actor);
         if (datos == null) throw new NegocioException("Faltan los datos del plato");
-        validarPrecio(datos.getPrecio());
+        ValidacionPrecio.validar(datos.getPrecio(), "El plato");
 
         actual.setPrecio(datos.getPrecio());
         actual.setDescripcion(datos.getDescripcion());
@@ -83,11 +84,5 @@ public class PlatoService {
         if ("dueño".equals(actor.getRol()) && r.getIdDueno() != null
                 && r.getIdDueno() == actor.getIdUsuario()) return;
         throw new PermisoException("Solo puedes gestionar el menú de tu propio restaurante");
-    }
-
-    private static void validarPrecio(BigDecimal precio) {
-        if (precio == null || precio.signum() <= 0) {
-            throw new NegocioException("El precio debe ser mayor que cero");
-        }
     }
 }

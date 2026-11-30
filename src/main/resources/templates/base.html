@@ -34,21 +34,29 @@
     </div>
 
     <nav class="p-3 space-y-1 flex-1">
-        <a href="/inicio"
+        <a href="/inicio" data-seccion="inicio"
            class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 text-gray-700">
             <span><i class="fa-solid fa-house-chimney"></i></span><span class="sidebar-text">Inicio</span>
         </a>
-        <a id="linkPerfil" href="/login.html"
+        <a id="linkPerfil" href="/login.html" data-seccion="perfil"
            class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 text-gray-700">
             <span><i class="fa-solid fa-user"></i></span><span class="sidebar-text">Mi perfil</span>
         </a>
-        <a href="/restaurantes-pagina"
+        <a id="linkRestaurantes" href="/restaurantes-pagina" data-seccion="restaurantes"
            class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 text-gray-700">
             <span><i class="fa-solid fa-utensils"></i></span><span class="sidebar-text">Restaurantes</span>
         </a>
-        <a id="linkFavoritos" href="/favoritos"
+        <a id="linkFavoritos" href="/favoritos" data-seccion="favoritos"
            class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 text-gray-700">
             <span><i class="fa-solid fa-heart"></i></span><span class="sidebar-text">Favoritos</span>
+        </a>
+        <a id="linkDueno" href="/mi-restaurante" data-seccion="dueno"
+           class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 text-gray-700">
+            <span><i class="fa-solid fa-store"></i></span><span class="sidebar-text">Mi restaurante</span>
+        </a>
+        <a id="linkModeracion" href="/moderacion" data-seccion="admin"
+           class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 text-gray-700">
+            <span><i class="fa-solid fa-comment-slash"></i></span><span class="sidebar-text">Moderación</span>
         </a>
     </nav>
 
@@ -89,13 +97,26 @@
 
     const usuario = getUsuario();
     const esAdmin = usuario && usuario.rol === 'administrador';
+    const esDueno = usuario && usuario.rol === 'dueño';
     const zona = document.getElementById('zonaUsuario');
 
     if (!usuario) {
         window.location.href = '/login.html';
     } else {
         document.getElementById('linkPerfil').href = '/perfil/' + usuario.idUsuario;
-        if (esAdmin) document.getElementById('linkFavoritos').remove();
+        // Menú según el rol: cada quien ve solo lo que le corresponde
+        //   cliente → Inicio, Perfil, Restaurantes, Favoritos
+        //   dueño   → Inicio, Perfil, Mi restaurante (no usa el catálogo ni los favoritos)
+        //   admin   → Inicio, Perfil, Restaurantes, Moderación
+        if (esAdmin || esDueno) document.getElementById('linkFavoritos').remove();
+        if (esDueno) document.getElementById('linkRestaurantes').remove();
+        if (!esDueno) document.getElementById('linkDueno').remove();
+        if (!esAdmin) document.getElementById('linkModeracion').remove();
+        // El dueño solo ve SUS restaurantes: si entra al catálogo o a favoritos, vuelve a su panel
+        if (esDueno && (location.pathname.startsWith('/restaurantes-pagina') ||
+                        location.pathname.startsWith('/favoritos'))) {
+            location.replace('/mi-restaurante');
+        }
         zona.innerHTML =
             '<p class="text-gray-700 font-medium"></p>' +
             '<button onclick="cerrarSesion()" class="mt-2 text-red-600 hover:underline">Cerrar sesión</button>';
@@ -114,6 +135,8 @@
     const ruta = location.pathname;
     let seccionActiva = null;
     if (ruta.startsWith('/inicio'))           seccionActiva = 'inicio';
+    else if (ruta.startsWith('/mi-restaurante')) seccionActiva = 'dueno';
+    else if (ruta.startsWith('/moderacion'))     seccionActiva = 'admin';
     else if (ruta.startsWith('/perfil'))      seccionActiva = 'perfil';
     else if (ruta.startsWith('/restaurante')) seccionActiva = 'restaurantes';  // cubre /restaurantes-pagina y /restaurante/{id}
     else if (ruta.startsWith('/favoritos'))   seccionActiva = 'favoritos';

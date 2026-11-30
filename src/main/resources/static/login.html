@@ -42,7 +42,7 @@
             const data = await res.json();
             if (res.ok) {
                 sessionStorage.setItem('usuario', JSON.stringify(data));
-                window.location.href = '/inicio';
+                window.location.href = data.rol === 'dueño' ? '/mi-restaurante' : '/inicio';
             } else {
                 errorBox.textContent = data.error || 'Error al iniciar sesión';
                 errorBox.classList.remove('hidden');

@@ -2,14 +2,16 @@ package com.app.sabrosometro.model;
 
 /**
  * El JSON que llega a POST /resenas (RF-07) y PUT /resenas (RF-18):
- * { "idUsuario": 12, "idRestaurante": 3,
- *   "sabor": 4, "atencionCliente": 5, "ambiente": 3, "limpieza": 4,
+ * { "idRestaurante": 3, "sabor": 4, "atencionCliente": 5, "ambiente": 3, "limpieza": 4,
  *   "comentario": "Muy buena atención" }      <- comentario es opcional
  *
- * Tipos primitivos (int) a propósito: si falta un campo en el JSON vale 0,
- * y el servicio lo rechaza con un mensaje claro en vez de fallar con un NULL.
+ * Todos los campos son Integer (no int) A PROPÓSITO: Spring Boot 4 usa Jackson 3, que rechaza con 400
+ * ("Cannot map null into type int") cualquier campo int que falte en el JSON. Con Integer el campo
+ * ausente llega como null y ResenaService responde un 400 con un mensaje claro.
+ *
+ * "idUsuario" NO lo manda el cliente: el controller lo reemplaza SIEMPRE por el usuario de la sesión.
  * En PUT el campo "comentario" se ignora (RF-18 solo modifica los 4 criterios).
  */
-public record ResenaRequest(int idUsuario, int idRestaurante,
-                            int sabor, int atencionCliente, int ambiente, int limpieza,
+public record ResenaRequest(Integer idUsuario, Integer idRestaurante,
+                            Integer sabor, Integer atencionCliente, Integer ambiente, Integer limpieza,
                             String comentario) { }

@@ -55,7 +55,14 @@ public class SeguridadInterceptor implements HandlerInterceptor {
 
         // ── Platos: admin o dueño (RF-12, 13, 15, 16); el servicio valida que sea SU restaurante
         r(ESCRITURA, "/platos/**", ADMIN, DUENO),
-        r("/historial-precio/**", ADMIN, DUENO),                     // RNF-06
+        // El historial crudo trae TODOS los restaurantes: solo el administrador. El dueño consulta el de
+        // sus restaurantes por GET /dueno/restaurantes/{id}/historial (DuenoService verifica la propiedad).
+        r("/historial-precio/**", ADMIN),                            // RNF-06
+        r("/dueno/**", ADMIN, DUENO),                                // panel del dueño
+        // ── Moderación (RF-09): comentarios ocultos y datos de usuarios, solo el administrador
+        r("/admin/**", ADMIN),
+        // ── Reportes (P5, P8, P9, P10): cualquiera con sesión, salvo P10 (muestra nombres de usuarios)
+        r(Set.of("GET"), "/reportes/usuarios-mas-activos", ADMIN),
 
         // ── Ocasiones: solo admin escribe
         r(ESCRITURA, "/ocasion/**", ADMIN),
@@ -66,16 +73,16 @@ public class SeguridadInterceptor implements HandlerInterceptor {
         r(ESCRITURA, "/calificacion-restaurante/**", ADMIN),
         r(ESCRITURA, "/calificacion-plato/**", ADMIN),
 
-        // ── Favoritos (RF-17): el administrador no tiene lista personal
-        r(ESCRITURA, "/favorito", CLIENTE, DUENO),
-        r(Set.of("GET"), "/favorito/mios", CLIENTE, DUENO),
-        r("/favorito/restaurante/**", CLIENTE, DUENO),
+        // ── Favoritos, reseñas y votos son funciones del CLIENTE: ni el administrador ni el dueño las usan
+        r(ESCRITURA, "/favorito", CLIENTE),
+        r(Set.of("GET"), "/favorito/mios", CLIENTE),
+        r("/favorito/restaurante/**", CLIENTE),
         r("/favorito/**", ADMIN),
 
         // ── Reseñas, calificaciones de plato y votos de ocasión
         r(Set.of("PATCH"), "/resenas/comentario/{id}/visible", ADMIN),   // moderación (OE-5)
-        r(ESCRITURA, "/resenas/**", CLIENTE, DUENO),
-        r(ESCRITURA, "/votos-ocasion/**", CLIENTE, DUENO)
+        r(ESCRITURA, "/resenas/**", CLIENTE),
+        r(ESCRITURA, "/votos-ocasion/**", CLIENTE)
     );
 
     private final SesionService sesion;

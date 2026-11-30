@@ -115,7 +115,7 @@ public class ResenaRepository {
                 VALUES (CAST(? AS INT), CAST(? AS INT), CAST(? AS SMALLINT), CAST(? AS TEXT))
                 ON CONFLICT (id_usuario, id_plato) DO UPDATE
                    SET puntuacion = EXCLUDED.puntuacion,
-                       comentario = EXCLUDED.comentario,
+                       comentario = COALESCE(EXCLUDED.comentario, calificacion_plato.comentario),
                        fecha      = CURRENT_DATE
                 """, idUsuario, idPlato, puntuacion, comentario);
     }

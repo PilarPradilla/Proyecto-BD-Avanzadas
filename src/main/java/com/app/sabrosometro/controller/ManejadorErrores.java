@@ -3,6 +3,7 @@ package com.app.sabrosometro.controller;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -41,6 +42,13 @@ public class ManejadorErrores {
     @ExceptionHandler(PermisoException.class)
     public ResponseEntity<Map<String, String>> sinPermiso(PermisoException e) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", e.getMessage()));
+    }
+
+    /** Cuerpo que no es JSON válido, o un campo con tipo incorrecto (por ejemplo "precio": "abc") → 400. */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, String>> jsonInvalido(HttpMessageNotReadableException e) {
+        return ResponseEntity.badRequest().body(Map.of("error",
+                "El cuerpo de la petición no es un JSON válido o tiene un campo con tipo incorrecto"));
     }
 
     // ── Errores de PostgreSQL ─────────────────────────────────────────

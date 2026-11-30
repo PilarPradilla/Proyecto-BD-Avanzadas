@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.app.sabrosometro.model.Favorito;
@@ -59,10 +60,16 @@ public class FavoritoController {
 
     // ── Del usuario en sesión ─────────────────────────────────────────
 
+    /** Sin parámetro: todos mis restaurantes guardados. Con ?tipo=favorito o ?tipo=por_visitar: solo esa lista. */
     @GetMapping("/mios")
-    public List<Restaurante> mios(HttpSession session) {
+    public List<Restaurante> mios(@RequestParam(value = "tipo", required = false) String tipo,
+                                  HttpSession session) {
         Usuario u = sesion.requerir(session);
-        return restaurantes.findFavoritosDeUsuario(u.getIdUsuario());
+        if (tipo == null || tipo.isBlank()) {
+            return restaurantes.findFavoritosDeUsuario(u.getIdUsuario());
+        }
+        validarTipo(tipo);
+        return restaurantes.findFavoritosDeUsuario(u.getIdUsuario(), tipo);
     }
 
     @GetMapping("/restaurante/{idRestaurante}")
@@ -79,6 +86,9 @@ public class FavoritoController {
         Usuario u = sesion.requerir(session);
         String tipo = (req.tipoLista() == null || req.tipoLista().isBlank()) ? "favorito" : req.tipoLista();
         validarTipo(tipo);
+        if (req.idRestaurante() == null) {
+            throw new NegocioException("Falta el idRestaurante");
+        }
         if (restaurantes.findById(req.idRestaurante()).isEmpty()) {
             throw new NegocioException("El restaurante " + req.idRestaurante() + " no existe");
         }

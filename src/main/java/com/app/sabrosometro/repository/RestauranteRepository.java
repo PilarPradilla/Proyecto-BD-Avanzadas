@@ -77,6 +77,15 @@ public class RestauranteRepository {
                       MAPPER, idUsuario);
     }
 
+    /** Solo los de una lista: "favorito" o "por_visitar". */
+    public List<Restaurante> findFavoritosDeUsuario(int idUsuario, String tipoLista) {
+        return jdbc.query("SELECT " + COLUMNAS + " FROM restaurante "
+                        + "WHERE id_restaurante IN "
+                        + "(SELECT id_restaurante FROM favorito WHERE id_usuario = ? AND tipo_lista = ?) "
+                        + "ORDER BY nombre",
+                          MAPPER, idUsuario, tipoLista);
+    }
+
     // ── CREATE ─────────────────────────────────────────────────────────
 
     /**

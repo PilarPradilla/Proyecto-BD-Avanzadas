@@ -1,41 +1,35 @@
 package com.app.sabrosometro.controller;
 
-import com.app.sabrosometro.repository.RestauranteRepository;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-// Spring Boot 4 usa Jackson 3:
-import tools.jackson.databind.ObjectMapper;
-// Si tu IDE no lo encuentra, usa: com.fasterxml.jackson.databind.ObjectMapper
-
-import java.util.List;
 import java.util.Map;
 
-/** POST /restaurantes-con-menu → 201 si funciona · 400 con el mensaje del procedimiento. */
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.app.sabrosometro.model.RestauranteConMenuRequest;
+import com.app.sabrosometro.service.RestauranteMenuService;
+
+/**
+ * RF-10 (solo administrador; lo exige el interceptor).
+ *   POST /restaurantes-con-menu + JSON → 201 · 400 (validación o regla del procedimiento) · 403
+ * Todo o nada: si cualquier plato es inválido no se crea el restaurante.
+ */
 @RestController
 @RequestMapping("/restaurantes-con-menu")
 public class RestauranteMenuController {
 
-    record PlatoInicial(String nombre, String descripcion, java.math.BigDecimal precio) { }
+    private final RestauranteMenuService service;
 
-    record RestauranteConMenu(Integer idDueno, String nombre, String tipoComida,
-                              String direccion, String zona, String telefono,
-                              String horaApertura, String horaCierre,
-                              List<PlatoInicial> platos) { }
-
-    private final RestauranteRepository repo;
-    private final ObjectMapper mapper;
-
-    public RestauranteMenuController(RestauranteRepository repo, ObjectMapper mapper) {
-        this.repo = repo;
-        this.mapper = mapper;
+    public RestauranteMenuController(RestauranteMenuService service) {
+        this.service = service;
     }
 
     @PostMapping
-    public ResponseEntity<Map<String, String>> crear(@RequestBody RestauranteConMenu r) throws Exception {
-        String platosJson = mapper.writeValueAsString(r.platos());
-        repo.registrarConMenu(r.idDueno(), r.nombre(), r.tipoComida(), r.direccion(),
-                r.zona(), r.telefono(), r.horaApertura(), r.horaCierre(), platosJson);
+    public ResponseEntity<Map<String, String>> crear(@RequestBody RestauranteConMenuRequest r) {
+        service.registrar(r);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(Map.of("mensaje", "Restaurante registrado con su menú"));
     }

@@ -143,7 +143,11 @@
     });
     sel.addEventListener('change', () => elegir(lista, Number(sel.value)));
     $('contenido').classList.remove('hidden');
-    elegir(lista, lista[0].idRestaurante);
+    // si viene de "Gestionar mi restaurante" (?id=3) se abre ese; si no, el primero
+    const pedido = Number(new URLSearchParams(location.search).get('id'));
+    const inicial = lista.find(r => r.idRestaurante === pedido) || lista[0];
+    sel.value = inicial.idRestaurante;
+    elegir(lista, inicial.idRestaurante);
   }
 
   async function elegir(lista, id) {

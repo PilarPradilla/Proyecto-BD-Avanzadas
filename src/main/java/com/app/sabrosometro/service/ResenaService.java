@@ -46,6 +46,7 @@ public class ResenaService {
     @Transactional
     public ResenaResponse registrar(ResenaRequest r) {
         validarCriterios(r);
+        impedirAutocalificacion(r.idUsuario(), r.idRestaurante());
         resenas.registrar(r);
         return resumen(r.idRestaurante(), "Reseña registrada");
     }
@@ -53,6 +54,7 @@ public class ResenaService {
     @Transactional
     public ResenaResponse modificar(ResenaRequest r) {
         validarCriterios(r);
+        impedirAutocalificacion(r.idUsuario(), r.idRestaurante());
         resenas.modificar(r);
         return resumen(r.idRestaurante(), "Calificación modificada");
     }
@@ -94,9 +96,9 @@ public class ResenaService {
         if (r.puntuacion() < 1 || r.puntuacion() > 5) {
             throw new NegocioException("La puntuación del plato debe ser un entero entre 1 y 5");
         }
-        if (platos.findById(idPlato).isEmpty()) {
-            throw new NegocioException("El plato " + idPlato + " no existe");
-        }
+        var plato = platos.findById(idPlato)
+                .orElseThrow(() -> new NegocioException("El plato " + idPlato + " no existe"));
+        impedirAutocalificacion(idUsuario, plato.getIdRestaurante());
         String comentario = (r.comentario() == null || r.comentario().isBlank()) ? null : r.comentario().trim();
         resenas.upsertCalificacionPlato(idUsuario, idPlato, r.puntuacion(), comentario);
     }
@@ -108,6 +110,13 @@ public class ResenaService {
      * de SMALLINT (por ejemplo 70000) fallaría con un error genérico; aquí se responde 400 claro.
      */
     private void validarCriterios(ResenaRequest r) {
+        if (r.idRestaurante() == null) {
+            throw new NegocioException("Falta el idRestaurante");
+        }
+        if (r.sabor() == null || r.atencionCliente() == null || r.ambiente() == null || r.limpieza() == null) {
+            throw new NegocioException(
+                    "Faltan criterios: sabor, atencionCliente, ambiente y limpieza son obligatorios (enteros de 1 a 5)");
+        }
         if (fuera(r.sabor()) || fuera(r.atencionCliente())
                 || fuera(r.ambiente()) || fuera(r.limpieza())) {
             throw new NegocioException(String.format(
@@ -118,6 +127,18 @@ public class ResenaService {
 
     private static boolean fuera(int criterio) {
         return criterio < 1 || criterio > 5;
+    }
+
+    /**
+     * Un dueño no califica su propio restaurante ni sus propios platos: inflaría su promedio.
+     * (Regla agregada en la auditoría; si el profesor no la pide, basta con borrar las dos llamadas.)
+     */
+    private void impedirAutocalificacion(int idUsuario, int idRestaurante) {
+        restaurantes.findById(idRestaurante).ifPresent(rest -> {
+            if (rest.getIdDueno() != null && rest.getIdDueno() == idUsuario) {
+                throw new PermisoException("No puedes calificar tu propio restaurante");
+            }
+        });
     }
 
     /** El promedio ya recalculado por el trigger RN-13, leído dentro de la misma transacción. */

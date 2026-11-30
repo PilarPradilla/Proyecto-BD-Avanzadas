@@ -21,6 +21,6 @@ public class SeguridadConfig implements WebMvcConfigurer {
                 "/platos/**", "/ocasion/**", "/comentario/**",
                 "/calificacion-restaurante/**", "/calificacion-plato/**",
                 "/favorito/**", "/api/**", "/historial-precio/**",
-                "/resenas/**", "/votos-ocasion/**");
+                "/resenas/**", "/votos-ocasion/**", "/dueno/**", "/reportes/**", "/admin/**");
     }
 }

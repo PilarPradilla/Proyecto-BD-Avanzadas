@@ -16,6 +16,14 @@ public class PaginaController {
     @GetMapping("/favoritos")
     public String favoritos() { return "favoritos"; }
 
+    /** Panel del dueño: datos del restaurante, menú, precios e historial (dueno.html). */
+    @GetMapping("/mi-restaurante")
+    public String miRestaurante() { return "dueno"; }
+
+    /** Moderación de comentarios del administrador (admin.html). */
+    @GetMapping("/moderacion")
+    public String moderacion() { return "admin"; }
+
     @GetMapping("/perfil/{id}")
     public String perfil(@PathVariable("id") int id) { return "perfil"; }
 

@@ -14,6 +14,9 @@
         <div class="absolute inset-0 bg-cover bg-center scale-105 blur-[1px] brightness-90 -z-20"
              style="background-image: url('https://th.bing.com/th/id/R.ec6bf82064d04642edacc92026c44f1c?rik=1iFxq0nAIXuesA&pid=ImgRaw&r=0');"></div>
         <h1 id="r-nombre" class="text-5xl font-bold text-white drop-shadow-lg relative z-10"></h1>
+        <a id="link-gestionar" href="#" class="hidden relative z-10 mt-4 px-5 py-2 bg-white/90 hover:bg-white text-gray-800 text-sm font-semibold rounded-xl shadow">
+            <i class="fa-solid fa-pen-to-square"></i> Gestionar mi restaurante
+        </a>
     </div>
 
     <!-- Datos -->
@@ -191,6 +194,11 @@
 
   function pintarRestaurante(r) {
     $('r-nombre').textContent = r.nombre;
+    // el dueño de ESTE restaurante tiene un acceso directo a su panel de edición
+    if (sesion && sesion.rol === 'dueño' && r.idDueno === sesion.idUsuario) {
+      $('link-gestionar').href = '/mi-restaurante?id=' + r.idRestaurante;
+      $('link-gestionar').classList.remove('hidden');
+    }
     $('r-tipo').textContent = r.tipoComida;
     $('r-promedio').textContent = '★ ' + Number(r.promedioGeneral).toFixed(1) + ' (' + r.totalCalificaciones + ' calificaciones)';
     $('r-direccion').textContent = r.direccion;
@@ -208,7 +216,7 @@
   }
 
   // ── Utilidades ──
-  const soyCliente = !!sesion && !soyAdmin;   // el administrador modera; opinar es de clientes y dueños
+  const soyCliente = !!sesion && sesion.rol === 'cliente';   // reseñas, favoritos y votos son del cliente; dueño y admin solo leen
   const idRestNum  = Number(idRest);
   const JSON_HDR   = { 'Content-Type': 'application/json' };
 
