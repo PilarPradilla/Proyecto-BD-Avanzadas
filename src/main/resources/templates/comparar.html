@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{base :: layout('Sabrosometro | Comparar', 'restaurantes', ~{::section})}">
+<body>
+<section>
+<div class="max-w-6xl mx-auto">
+  <a href="/restaurantes-pagina" class="text-sm text-blue-600 hover:underline">← Volver a la lista</a>
+  <h1 class="text-4xl font-semibold text-gray-800 my-6 text-center">Comparar restaurantes</h1>
+
+  <p id="error" class="hidden text-center text-red-700 bg-red-50 rounded-lg px-4 py-3 mb-4"></p>
+  <p id="resumen" class="hidden text-center text-sm text-gray-600 mb-6"></p>
+
+  <div class="overflow-x-auto">
+    <table id="tabla" class="w-full text-sm border-collapse hidden">
+      <thead id="cabecera"></thead>
+      <tbody id="cuerpo"></tbody>
+    </table>
+  </div>
+  <p id="leyenda" class="hidden text-xs text-gray-500 mt-3">
+    <span class="inline-block w-3 h-3 bg-green-100 border border-green-300 align-middle"></span>
+    Mejor valor de la fila (más alto en calificaciones, más bajo en precio).
+  </p>
+</div>
+
+<script src="/js/comparar-seleccion.js"></script>
+<script>
+(function () {
+  let sesion = null;
+  try { sesion = JSON.parse(sessionStorage.getItem('usuario')); } catch (e) {}
+  if (!sesion) return;                                // base.html ya redirige al login
+
+  const $ = id => document.getElementById(id);
+  const cop = n => (n === null || n === undefined) ? '—' : '$' + Number(n).toLocaleString('es-CO', { maximumFractionDigits: 0 });
+  const nota = n => (n === null || n === undefined) ? '—' : Number(n).toFixed(2);
+  const hhmm = h => (h || '').substring(0, 5);
+
+  function el(tag, texto, clases) {
+    const e = document.createElement(tag);
+    if (texto !== undefined && texto !== null) e.textContent = texto;
+    if (clases) e.className = clases;
+    return e;
+  }
+  function error(texto) {
+    const p = $('error'); p.textContent = texto; p.classList.remove('hidden');
+  }
+
+  // ids de la URL (?ids=1,2,3); si no vienen, los de la selección guardada
+  const params = new URLSearchParams(location.search);
+  let ids = (params.get('ids') || '').split(',').map(Number).filter(n => Number.isInteger(n) && n > 0);
+  if (ids.length === 0) ids = Comparar.ids();
+
+  async function cargar() {
+    if (ids.length < 2) { error('Elige al menos 2 restaurantes en la lista para compararlos.'); return; }
+    const res = await fetch('/api/comparar?ids=' + ids.join(','));
+    if (!res.ok) {
+      let msg = 'No se pudo cargar la comparación.';
+      try { const j = await res.json(); if (j.error) msg = j.error; } catch (e) {}
+      error(msg); return;
+    }
+    const datos = await res.json();
+    // la selección de la barra flotante queda igual a lo que se está viendo
+    Comparar.establecer(datos.map(d => ({ id: d.idRestaurante, nombre: d.nombre })));
+    pintar(datos);
+  }
+
+  // mejor = índices con el mejor valor de la fila (solo si hay al menos 2 valores distintos)
+  function mejores(valores, menorEsMejor) {
+    const nums = valores.map(v => (v === null || v === undefined) ? null : Number(v));
+    const validos = nums.filter(v => v !== null);
+    if (validos.length < 2 || new Set(validos).size === 1) return new Set();
+    const objetivo = menorEsMejor ? Math.min(...validos) : Math.max(...validos);
+    const s = new Set();
+    nums.forEach((v, i) => { if (v === objetivo) s.add(i); });
+    return s;
+  }
+
+  function pintar(datos) {
+    // cabecera: nombre (enlace) + quitar
+    const trh = el('tr');
+    trh.appendChild(el('th', '', 'w-48'));
+    datos.forEach(d => {
+      const th = el('th', null, 'p-3 text-left align-top bg-gray-100');
+      const a = el('a', d.nombre, 'text-lg font-bold text-gray-800 hover:underline block');
+      a.href = '/restaurante/' + d.idRestaurante;
+      const q = el('button', 'Quitar', 'text-xs text-red-600 hover:underline mt-1');
+      q.type = 'button';
+      q.addEventListener('click', () => quitar(d.idRestaurante));
+      th.append(a, q);
+      trh.appendChild(th);
+    });
+    $('cabecera').replaceChildren(trh);
+
+    const cuerpo = $('cuerpo');
+    cuerpo.replaceChildren();
+
+    function seccion(titulo) {
+      const tr = el('tr');
+      const td = el('td', titulo, 'pt-5 pb-1 px-3 text-xs font-semibold uppercase tracking-wide text-gray-500');
+      td.colSpan = datos.length + 1;
+      tr.appendChild(td); cuerpo.appendChild(tr);
+    }
+    // fila: etiqueta + una celda por restaurante; "mejor" resalta el mejor valor
+    function fila(etiqueta, valores, opciones) {
+      const o = opciones || {};
+      const mej = o.numeros ? mejores(o.numeros, o.menorEsMejor) : new Set();
+      const tr = el('tr', null, 'border-b');
+      tr.appendChild(el('td', etiqueta, 'p-3 text-gray-600'));
+      valores.forEach((v, i) => {
+        const td = el('td', null, 'p-3 align-top' + (mej.has(i) ? ' bg-green-100 font-semibold' : ''));
+        if (v instanceof Node) td.appendChild(v); else td.textContent = v;
+        tr.appendChild(td);
+      });
+      cuerpo.appendChild(tr);
+    }
+
+    seccion('Información');
+    fila('Tipo de comida', datos.map(d => d.tipoComida));
+    fila('Zona', datos.map(d => d.zona));
+    fila('Dirección', datos.map(d => d.direccion));
+    fila('Horario', datos.map(d => hhmm(d.horaApertura) + ' – ' + hhmm(d.horaCierre)));
+
+    seccion('Calificaciones (promedio de 1 a 5)');
+    fila('General', datos.map(d => d.totalCalificaciones > 0 ? '★ ' + nota(d.promedioGeneral) : 'Sin calificaciones'),
+         { numeros: datos.map(d => d.totalCalificaciones > 0 ? d.promedioGeneral : null) });
+    [['Sabor', 'promedioSabor'], ['Atención al cliente', 'promedioAtencion'],
+     ['Ambiente', 'promedioAmbiente'], ['Limpieza', 'promedioLimpieza']].forEach(([et, campo]) => {
+      fila(et, datos.map(d => nota(d[campo])), { numeros: datos.map(d => d[campo]) });
+    });
+    fila('Número de calificaciones', datos.map(d => String(d.totalCalificaciones)),
+         { numeros: datos.map(d => d.totalCalificaciones) });
+
+    seccion('Precios');
+    fila('Precio promedio por plato', datos.map(d => cop(d.precioPromedioPlato)),
+         { numeros: datos.map(d => d.precioPromedioPlato), menorEsMejor: true });
+    fila('Rango de precios', datos.map(d => d.precioMinimo === null ? '—' : cop(d.precioMinimo) + ' – ' + cop(d.precioMaximo)));
+    fila('Platos en el menú', datos.map(d => String(d.totalPlatos)));
+    fila('Plato mejor calificado', datos.map(d => d.platoMejorCalificado
+        ? d.platoMejorCalificado.nombre + ' (★ ' + Number(d.platoMejorCalificado.promedio).toFixed(1) + ')'
+        : '—'));
+
+    seccion('Ocasiones más votadas');
+    fila('Recomendado para', datos.map(d => {
+      if (d.topOcasiones.length === 0) return '—';
+      const ul = el('ul', null, 'space-y-1');
+      d.topOcasiones.forEach(o => ul.appendChild(el('li', o.nombre + ' · ' + o.votos + (o.votos === 1 ? ' voto' : ' votos'))));
+      return ul;
+    }));
+
+    $('tabla').classList.remove('hidden');
+    $('leyenda').classList.remove('hidden');
+
+    // resumen en una línea
+    const conNota = datos.filter(d => d.totalCalificaciones > 0);
+    const conPrecio = datos.filter(d => d.precioPromedioPlato !== null);
+    const partes = [];
+    if (conNota.length > 1) {
+      const mejor = conNota.reduce((a, b) => Number(b.promedioGeneral) > Number(a.promedioGeneral) ? b : a);
+      partes.push('Mejor calificado: ' + mejor.nombre);
+    }
+    if (conPrecio.length > 1) {
+      const barato = conPrecio.reduce((a, b) => Number(b.precioPromedioPlato) < Number(a.precioPromedioPlato) ? b : a);
+      partes.push('Más económico: ' + barato.nombre);
+    }
+    if (partes.length) { $('resumen').textContent = partes.join(' · '); $('resumen').classList.remove('hidden'); }
+  }
+
+  function quitar(id) {
+    const resto = ids.filter(x => x !== id);
+    if (resto.length < 2) { Comparar.quitar(id); location.href = '/restaurantes-pagina'; return; }
+    location.href = '/comparacion?ids=' + resto.join(',');
+  }
+
+  cargar();
+})();
+</script>
+</section>
+</body>
+</html>

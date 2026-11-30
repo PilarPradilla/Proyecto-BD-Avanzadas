@@ -7,6 +7,22 @@
     <title th:text="${titulo}">Sabrosometro</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <script src="https://kit.fontawesome.com/e97de7ac91.js" crossorigin="anonymous"></script>
+    <script>
+        // Si el servidor responde 401 (la sesión venció o se reinició el servidor), volver al login.
+        // Va en el <head> para que valga también para los fetch de cada página.
+        (function () {
+            const fetchOriginal = window.fetch.bind(window);
+            window.fetch = async function (...args) {
+                const res = await fetchOriginal(...args);
+                const url = String(args[0] && args[0].url ? args[0].url : args[0]);
+                if (res.status === 401 && !url.startsWith('/auth/')) {
+                    sessionStorage.removeItem('usuario');
+                    window.location.href = '/login.html';
+                }
+                return res;
+            };
+        })();
+    </script>
 </head>
 <body class="bg-white flex h-screen overflow-hidden">
 
@@ -64,8 +80,11 @@
         try { return JSON.parse(sessionStorage.getItem('usuario')); } catch (e) { return null; }
     }
     function cerrarSesion() {
-        sessionStorage.removeItem('usuario');
-        window.location.href = '/login.html';
+        // cierra también la sesión del servidor (la cookie), no solo la copia del navegador
+        fetch('/auth/logout', { method: 'POST' }).finally(() => {
+            sessionStorage.removeItem('usuario');
+            window.location.href = '/login.html';
+        });
     }
 
     const usuario = getUsuario();
@@ -81,6 +100,14 @@
             '<p class="text-gray-700 font-medium"></p>' +
             '<button onclick="cerrarSesion()" class="mt-2 text-red-600 hover:underline">Cerrar sesión</button>';
         zona.querySelector('p').textContent = usuario.nombre;
+
+        // ¿La sesión del servidor sigue viva? (sessionStorage solo guarda una copia del usuario)
+        fetch('/auth/yo').then(r => {
+            if (!r.ok) {
+                sessionStorage.removeItem('usuario');
+                window.location.href = '/login.html';
+            }
+        });
     }
 
     // ── Marcar la sección activa según la URL ──

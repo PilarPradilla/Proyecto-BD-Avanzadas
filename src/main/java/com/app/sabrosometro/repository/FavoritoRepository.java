@@ -67,4 +67,22 @@ public class FavoritoRepository {
     public int delete(int id) {
         return jdbc.update("DELETE FROM favorito WHERE id_favorito = ?", id);
     }
+
+    // ── Por (usuario, restaurante): lo que usa el usuario desde su sesión ──
+
+    public Optional<Favorito> findByUsuarioYRestaurante(int idUsuario, int idRestaurante) {
+        return jdbc.query("SELECT " + COLUMNAS + " FROM favorito WHERE id_usuario = ? AND id_restaurante = ?",
+                          MAPPER, idUsuario, idRestaurante).stream().findFirst();
+    }
+
+    /** Cambia entre "favorito" y "por_visitar". Devuelve 0 si ese restaurante no estaba en su lista. */
+    public int updateTipo(int idUsuario, int idRestaurante, String tipoLista) {
+        return jdbc.update("UPDATE favorito SET tipo_lista = ? WHERE id_usuario = ? AND id_restaurante = ?",
+                           tipoLista, idUsuario, idRestaurante);
+    }
+
+    public int deleteByUsuarioYRestaurante(int idUsuario, int idRestaurante) {
+        return jdbc.update("DELETE FROM favorito WHERE id_usuario = ? AND id_restaurante = ?",
+                           idUsuario, idRestaurante);
+    }
 }

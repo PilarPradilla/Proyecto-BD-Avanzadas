@@ -14,59 +14,86 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.app.sabrosometro.model.Usuario;
-import com.app.sabrosometro.repository.UsuarioRepository;
+import com.app.sabrosometro.model.UsuarioDto;
+import com.app.sabrosometro.model.UsuarioEdicionRequest;
+import com.app.sabrosometro.model.UsuarioNuevoRequest;
+import com.app.sabrosometro.service.PermisoException;
+import com.app.sabrosometro.service.SesionService;
+import com.app.sabrosometro.service.UsuarioService;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * Endpoints REST de "usuarios":
- *   GET    /usuarios                → lista todos         200
- *   GET    /usuarios/{id}           → uno por id          200 · 404
- *   GET    /usuarios/rol/{rol}      → los de un rol       200
- *   POST   /usuarios    + JSON      → crea                201
- *   PUT    /usuarios/{id} + JSON    → actualiza           200 · 404
- *   DELETE /usuarios/{id}           → elimina             204 · 404
+ * Gestión de cuentas (actor Administrador). El interceptor deja pasar a cualquier usuario
+ * con sesión solo en GET /usuarios/{id}, y aquí se exige que sea SU propio perfil.
+ *   GET    /usuarios                   → lista                    200   (admin)
+ *   GET    /usuarios/{id}              → uno                      200 · 403 · 404
+ *   GET    /usuarios/rol/{rol}         → por rol                  200   (admin)
+ *   POST   /usuarios       + JSON      → crea (cualquier rol)     201   (admin)
+ *   PUT    /usuarios/{id}  + JSON      → edita datos/rol/estado   200 · 404
+ *   PUT    /usuarios/{id}/estado       → suspende o reactiva      200 · 404
+ *   DELETE /usuarios/{id}              → elimina                  204 · 404 · 409
  */
 @RestController
 @RequestMapping("/usuarios")
 public class UsuarioController {
-    private final UsuarioRepository repo;
 
-    public UsuarioController(UsuarioRepository repo) {
-        this.repo = repo;
+    record EstadoRequest(String estado) { }
+
+    private final UsuarioService service;
+    private final SesionService sesion;
+
+    public UsuarioController(UsuarioService service, SesionService sesion) {
+        this.service = service;
+        this.sesion = sesion;
     }
 
     @GetMapping
-    public List<Usuario> listar() {
-        return repo.findAll();
+    public List<UsuarioDto> listar() {
+        return service.listar();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Usuario> buscar(@PathVariable("id") int id) {
-        return repo.findById(id)
-                   .map(ResponseEntity::ok)
-                   .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<UsuarioDto> buscar(@PathVariable("id") int id, HttpServletRequest http) {
+        Usuario actual = sesion.requerir(http);
+        if (!"administrador".equals(actual.getRol()) && actual.getIdUsuario() != id) {
+            throw new PermisoException("No puedes ver el perfil de otra persona");
+        }
+        return service.obtener(id).map(ResponseEntity::ok)
+                      .orElse(ResponseEntity.notFound().build());
     }
 
     @GetMapping("/rol/{rol}")
-    public List<Usuario> porRol(@PathVariable("rol") String rol) {
-        return repo.findByRol(rol);
+    public List<UsuarioDto> porRol(@PathVariable("rol") String rol) {
+        return service.listarPorRol(rol);
     }
 
     @PostMapping
-    public ResponseEntity<Usuario> crear(@RequestBody Usuario usuario) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(repo.save(usuario));
+    public ResponseEntity<UsuarioDto> crear(@RequestBody UsuarioNuevoRequest req) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.crearComoAdmin(req));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Void> actualizar(@PathVariable("id") int id,
-                                           @RequestBody Usuario usuario) {
-        return repo.update(id, usuario)
-                ? ResponseEntity.ok().build()
-                : ResponseEntity.notFound().build();
+    public ResponseEntity<UsuarioDto> actualizar(@PathVariable("id") int id,
+                                                 @RequestBody UsuarioEdicionRequest req,
+                                                 HttpServletRequest http) {
+        return service.editar(id, req, sesion.requerir(http))
+                      .map(ResponseEntity::ok)
+                      .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PutMapping("/{id}/estado")
+    public ResponseEntity<UsuarioDto> cambiarEstado(@PathVariable("id") int id,
+                                                    @RequestBody EstadoRequest req,
+                                                    HttpServletRequest http) {
+        return service.cambiarEstado(id, req.estado(), sesion.requerir(http))
+                      .map(ResponseEntity::ok)
+                      .orElse(ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminar(@PathVariable("id") int id) {
-        return repo.delete(id)
+    public ResponseEntity<Void> eliminar(@PathVariable("id") int id, HttpServletRequest http) {
+        return service.eliminar(id, sesion.requerir(http))
                 ? ResponseEntity.noContent().build()
                 : ResponseEntity.notFound().build();
     }

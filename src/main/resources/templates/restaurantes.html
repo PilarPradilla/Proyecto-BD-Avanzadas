@@ -101,7 +101,7 @@
     <div id="lista"></div>
 </div>
 
-<script>
+<script th:inline="none">
 (function () {
   // Usuario en sesión (nombre distinto al de base.html para no chocar)
   let sesion = null;
@@ -115,9 +115,17 @@
   const contGrupos = document.getElementById('grupos');
   const lista      = document.getElementById('lista');
 
-  // grupo del filtro -> campo del restaurante
-  const CAMPOS = { 'Tipo de comida': 'tipoComida', 'Zona': 'zona' };
-  const seleccion = {};
+  const JSON_HDR = { 'Content-Type': 'application/json' };
+  const dinero = n => '$' + Number(n).toLocaleString('es-CO', { maximumFractionDigits: 0 });
+  const nota   = n => (n === null || n === undefined) ? '–' : Number(n).toFixed(1);
+
+  // ── Estado de los filtros (todo se manda al servidor: GET /restaurantes/buscar) ──
+  const seleccion = { tipo: new Set(), zona: new Set(), ocasion: new Set() };   // chips
+  const CRITERIOS = [['general', 'General'], ['sabor', 'Sabor'], ['atencion', 'Atención'],
+                     ['ambiente', 'Ambiente'], ['limpieza', 'Limpieza']];
+  const MINIMOS   = [['', 'Cualquiera'], ['3', '3 o más'], ['3.5', '3,5 o más'], ['4', '4 o más'], ['4.5', '4,5 o más']];
+  const ORDENES   = [['nombre', 'Nombre (A-Z)'], ['calificacion', 'Mejor calificados'],
+                     ['precio_asc', 'Precio: menor a mayor'], ['precio_desc', 'Precio: mayor a menor']];
 
   // ── Panel de filtros ──
   const abrir  = () => { panel.classList.remove('hidden-panel'); input.setAttribute('aria-expanded', 'true'); };
@@ -127,45 +135,231 @@
   document.addEventListener('mousedown', e => { if (!caja.contains(e.target)) cerrarPanel(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { cerrarPanel(); input.blur(); } });
 
-  // ── Cargar restaurantes desde la API ──
-  async function cargar() {
+  // ── Opciones del panel: tipos y zonas salen de TODOS los restaurantes; ocasiones de /ocasion ──
+  async function cargarOpciones() {
     try {
-      const res = await fetch('/restaurantes');
-      if (!res.ok) throw new Error(res.status);
-      const datos = await res.json();
-      pintar(datos);
-      construirChips(datos);
+      const [rr, ro] = await Promise.all([fetch('/restaurantes'), fetch('/ocasion')]);
+      if (!rr.ok) throw new Error(rr.status);
+      const restaurantes = await rr.json();
+      const ocasiones = ro.ok ? await ro.json() : [];
+      construirPanel(restaurantes, ocasiones);
     } catch (err) {
       console.error(err);
-      lista.innerHTML = '<p class="text-center text-gray-500">No se pudieron cargar los restaurantes.</p>';
     }
   }
 
+  function grupoChips(titulo, clave, opciones) {
+    // opciones: [[valor, etiqueta], ...]
+    const sec = document.createElement('div');
+    sec.innerHTML = '<h3 class="text-sm font-semibold text-gray-800 mb-3"></h3><div class="flex flex-wrap gap-2"></div>';
+    sec.querySelector('h3').textContent = titulo;
+    const fila = sec.querySelector('div');
+    opciones.forEach(([valor, etiqueta]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = etiqueta;
+      b.dataset.grupo = clave;
+      b.setAttribute('aria-pressed', seleccion[clave].has(valor) ? 'true' : 'false');
+      b.className = 'chip px-4 py-1.5 text-sm rounded-full border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 transition';
+      b.addEventListener('click', () => {
+        const activo = b.getAttribute('aria-pressed') === 'true';
+        b.setAttribute('aria-pressed', String(!activo));
+        activo ? seleccion[clave].delete(valor) : seleccion[clave].add(valor);
+        actualizar();
+      });
+      fila.appendChild(b);
+    });
+    return sec;
+  }
+
+  function campoSelect(id, etiqueta, opciones, valorInicial) {
+    const div = document.createElement('div');
+    div.className = 'space-y-1';
+    div.innerHTML = '<label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider"></label>' +
+                    '<select class="w-full border border-gray-200 rounded-xl px-3 py-2 bg-white text-sm"></select>';
+    div.querySelector('label').textContent = etiqueta;
+    const sel = div.querySelector('select');
+    sel.id = id;
+    sel.innerHTML = opciones.map(([v, t]) => '<option value="' + v + '">' + t + '</option>').join('');
+    sel.value = valorInicial;
+    sel.addEventListener('change', actualizar);
+    return div;
+  }
+
+  function campoNumero(id, etiqueta, placeholder) {
+    const div = document.createElement('div');
+    div.className = 'space-y-1';
+    div.innerHTML = '<label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider"></label>' +
+                    '<input type="number" min="0" step="1000" class="w-full border border-gray-200 rounded-xl px-3 py-2 bg-white text-sm">';
+    div.querySelector('label').textContent = etiqueta;
+    const inp = div.querySelector('input');
+    inp.id = id;
+    inp.placeholder = placeholder;
+    inp.addEventListener('input', actualizar);
+    return div;
+  }
+
+  function construirPanel(restaurantes, ocasiones) {
+    // conserva lo que el usuario ya escribió en los campos si el panel se reconstruye
+    const previo = {
+      criterio: (document.getElementById('f-criterio') || {}).value || 'general',
+      minimo:   (document.getElementById('f-minimo')   || {}).value || '',
+      pmin:     (document.getElementById('f-pmin')     || {}).value || '',
+      pmax:     (document.getElementById('f-pmax')     || {}).value || '',
+      orden:    (document.getElementById('f-orden')    || {}).value || 'nombre'
+    };
+    contGrupos.innerHTML = '';
+
+    const tipos = [...new Set(restaurantes.map(r => r.tipoComida).filter(Boolean))].sort();
+    const zonas = [...new Set(restaurantes.map(r => r.zona).filter(Boolean))].sort();
+    contGrupos.appendChild(grupoChips('Tipo de comida', 'tipo', tipos.map(t => [t, t])));
+    contGrupos.appendChild(grupoChips('Zona', 'zona', zonas.map(z => [z, z])));
+    if (ocasiones.length > 0) {
+      contGrupos.appendChild(grupoChips('Ocasión', 'ocasion', ocasiones.map(o => [String(o.idOcasion), o.nombre])));
+    }
+
+    const cal = document.createElement('div');
+    cal.innerHTML = '<h3 class="text-sm font-semibold text-gray-800 mb-3">Calificación mínima</h3>' +
+                    '<div class="grid grid-cols-2 gap-4"></div>';
+    cal.querySelector('div').appendChild(campoSelect('f-criterio', 'Criterio', CRITERIOS, previo.criterio));
+    cal.querySelector('div').appendChild(campoSelect('f-minimo', 'Mínimo', MINIMOS, previo.minimo));
+    contGrupos.appendChild(cal);
+
+    const pre = document.createElement('div');
+    pre.innerHTML = '<h3 class="text-sm font-semibold text-gray-800 mb-3">Precio promedio por plato (COP)</h3>' +
+                    '<div class="grid grid-cols-2 gap-4"></div>';
+    pre.querySelector('div').appendChild(campoNumero('f-pmin', 'Desde', 'Ej. 15000'));
+    pre.querySelector('div').appendChild(campoNumero('f-pmax', 'Hasta', 'Ej. 40000'));
+    contGrupos.appendChild(pre);
+    document.getElementById('f-pmin').value = previo.pmin;
+    document.getElementById('f-pmax').value = previo.pmax;
+
+    const ord = document.createElement('div');
+    ord.appendChild(campoSelect('f-orden', 'Ordenar por', ORDENES, previo.orden));
+    contGrupos.appendChild(ord);
+  }
+
+  // ── Armar la consulta y pedir al servidor ──
+  function parametros() {
+    const p = new URLSearchParams();
+    const q = input.value.trim();
+    if (q) p.set('q', q);
+    seleccion.tipo.forEach(v => p.append('tipo', v));
+    seleccion.zona.forEach(v => p.append('zona', v));
+    seleccion.ocasion.forEach(v => p.append('ocasion', v));
+    const val = id => { const e = document.getElementById(id); return e ? e.value : ''; };
+    if (val('f-minimo')) { p.set('minCalificacion', val('f-minimo')); p.set('criterio', val('f-criterio')); }
+    if (val('f-pmin'))   p.set('precioMin', val('f-pmin'));
+    if (val('f-pmax'))   p.set('precioMax', val('f-pmax'));
+    if (val('f-orden') && val('f-orden') !== 'nombre') p.set('orden', val('f-orden'));
+    return p;
+  }
+
+  let ultimaPeticion = 0;   // descarta respuestas viejas si el usuario sigue escribiendo
+  async function buscarServidor() {
+    const mia = ++ultimaPeticion;
+    try {
+      const res = await fetch('/restaurantes/buscar?' + parametros().toString());
+      if (mia !== ultimaPeticion) return;
+      if (!res.ok) {
+        let msg = 'No se pudieron cargar los restaurantes.';
+        try { const d = await res.json(); if (d && d.error) msg = d.error; } catch (e) {}
+        lista.innerHTML = '';
+        const p = document.createElement('p');
+        p.className = 'text-center text-gray-500';
+        p.textContent = msg;
+        lista.appendChild(p);
+        return;
+      }
+      pintar(await res.json());
+    } catch (err) {
+      console.error(err);
+      if (mia === ultimaPeticion) {
+        lista.innerHTML = '<p class="text-center text-gray-500">No se pudo conectar con el servidor.</p>';
+      }
+    }
+  }
+
+  function filtrosActivos() {
+    const val = id => { const e = document.getElementById(id); return e ? e.value : ''; };
+    return seleccion.tipo.size + seleccion.zona.size + seleccion.ocasion.size
+         + (val('f-minimo') ? 1 : 0) + (val('f-pmin') ? 1 : 0) + (val('f-pmax') ? 1 : 0);
+  }
+
+  let temporizador = null;
+  function actualizar() {
+    const total = filtrosActivos();
+    document.getElementById('contador').textContent = total;
+    limpiar.classList.toggle('hidden', total === 0);
+    clearTimeout(temporizador);
+    temporizador = setTimeout(buscarServidor, 250);   // espera a que termine de escribir
+  }
+
+  limpiar.addEventListener('click', () => {
+    Object.values(seleccion).forEach(s => s.clear());
+    panel.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+    ['f-minimo', 'f-pmin', 'f-pmax'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
+    const c = document.getElementById('f-criterio'); if (c) c.value = 'general';
+    actualizar();
+  });
+
+  input.addEventListener('input', actualizar);
+
+  // ── Favoritos desde la lista (corazón) ──
+  const misFavoritos = new Set();   // ids de restaurantes que ya están en mi lista
+  async function cargarMisFavoritos() {
+    if (!sesion || soyAdmin) return;
+    try {
+      const res = await fetch('/favorito/mios');
+      if (res.ok) (await res.json()).forEach(r => misFavoritos.add(r.idRestaurante));
+    } catch (e) {}
+  }
+
+  function pintarCorazon(btn, enLista) {
+    btn.className = 'fav absolute top-3 left-3 z-30 flex items-center justify-center w-9 h-9 rounded-full bg-white/90 shadow transition ' +
+                    (enLista ? 'text-red-500' : 'text-gray-400 hover:text-red-500');
+    btn.title = enLista ? 'Quitar de mi lista' : 'Guardar en favoritos';
+  }
+
+  async function alternarFavorito(idRestaurante, btn) {
+    const enLista = misFavoritos.has(idRestaurante);
+    try {
+      const res = enLista
+        ? await fetch('/favorito/restaurante/' + idRestaurante, { method: 'DELETE' })
+        : await fetch('/favorito', { method: 'POST', headers: JSON_HDR,
+                                     body: JSON.stringify({ idRestaurante, tipoLista: 'favorito' }) });
+      if (!res.ok && res.status !== 409) return;   // 409: ya estaba; se deja como "en lista"
+      enLista ? misFavoritos.delete(idRestaurante) : misFavoritos.add(idRestaurante);
+      pintarCorazon(btn, misFavoritos.has(idRestaurante));
+    } catch (e) { /* sin conexión: no cambia nada */ }
+  }
+
+  // ── Tarjetas ──
   function pintar(restaurantes) {
     lista.innerHTML = '';
     if (restaurantes.length === 0) {
-      lista.innerHTML = '<p class="text-center text-gray-500">Aún no hay restaurantes.</p>';
+      const hayFiltros = filtrosActivos() > 0 || input.value.trim() !== '';
+      lista.innerHTML = '<p class="text-center text-gray-500">' +
+        (hayFiltros ? 'Ningún restaurante cumple esos filtros.' : 'Aún no hay restaurantes.') + '</p>';
       return;
     }
     restaurantes.forEach(r => {
       const a = document.createElement('a');
       a.href = '/restaurante/' + r.idRestaurante;
       a.className = 'restaurante block';
-      a.dataset.nombre = (r.nombre || '').toLowerCase();
-      a.dataset.tipoComida = r.tipoComida || '';
-      a.dataset.zona = r.zona || '';
 
       a.innerHTML =
         '<div class="w-full flex flex-wrap my-8 bg-gray-50 rounded-xl">' +
           '<div class="relative w-2/5 rounded-xl">' +
-            '<button type="button" aria-label="Guardar en favoritos" class="fav absolute top-3 left-3 z-30 flex items-center justify-center w-9 h-9 rounded-full bg-white/90 text-gray-400 hover:text-red-500 shadow transition">' +
-              '<i class="fa-solid fa-heart"></i></button>' +
+            '<button type="button" aria-label="Guardar en favoritos" class="fav"><i class="fa-solid fa-heart"></i></button>' +
             '<img class="rounded-xl w-full" alt="" src="https://th.bing.com/th/id/R.ec6bf82064d04642edacc92026c44f1c?rik=1iFxq0nAIXuesA&pid=ImgRaw&r=0">' +
           '</div>' +
           '<div class="m-8">' +
             '<h3 class="text-xl font-bold t-nombre"></h3>' +
             '<p class="t-tipo"></p><p class="t-dir"></p><p class="t-zona text-gray-500"></p>' +
             '<p class="t-promedio text-sm text-gray-600 mt-1"></p>' +
+            '<p class="t-criterios text-xs text-gray-500 mt-1"></p>' +
+            '<p class="t-precio text-sm text-gray-600 mt-1"></p>' +
           '</div>' +
         '</div>';
 
@@ -176,74 +370,26 @@
       a.querySelector('.t-zona').textContent = r.zona;
       a.querySelector('.t-promedio').textContent =
         '★ ' + Number(r.promedioGeneral).toFixed(1) + ' (' + r.totalCalificaciones + ')';
+      const crit = a.querySelector('.t-criterios');
+      if (r.totalCalificaciones > 0) {
+        crit.textContent = 'Sabor ' + nota(r.promedioSabor) + ' · Atención ' + nota(r.promedioAtencion) +
+                           ' · Ambiente ' + nota(r.promedioAmbiente) + ' · Limpieza ' + nota(r.promedioLimpieza);
+      } else crit.remove();
+      const pr = a.querySelector('.t-precio');
+      if (r.precioPromedioPlato !== null && r.precioPromedioPlato !== undefined) {
+        pr.textContent = 'Precio promedio por plato: ' + dinero(r.precioPromedioPlato);
+      } else pr.remove();
 
       const fav = a.querySelector('.fav');
       if (soyAdmin) fav.remove();
-      else fav.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); });
-
-      lista.appendChild(a);
-    });
-  }
-
-  // ── Chips construidos con los datos cargados ──
-  function construirChips(restaurantes) {
-    contGrupos.innerHTML = '';
-    for (const [grupo, campo] of Object.entries(CAMPOS)) {
-      const opciones = [...new Set(restaurantes.map(r => r[campo]).filter(Boolean))].sort();
-      seleccion[grupo] = new Set();
-      const sec = document.createElement('div');
-      sec.innerHTML = '<h3 class="text-sm font-semibold text-gray-800 mb-3"></h3><div class="flex flex-wrap gap-2"></div>';
-      sec.querySelector('h3').textContent = grupo;
-      const fila = sec.querySelector('div');
-      opciones.forEach(op => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = op;
-        b.setAttribute('aria-pressed', 'false');
-        b.className = 'chip px-4 py-1.5 text-sm rounded-full border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 transition';
-        b.addEventListener('click', () => {
-          const activo = b.getAttribute('aria-pressed') === 'true';
-          b.setAttribute('aria-pressed', String(!activo));
-          activo ? seleccion[grupo].delete(op) : seleccion[grupo].add(op);
-          actualizar();
+      else {
+        pintarCorazon(fav, misFavoritos.has(r.idRestaurante));
+        fav.addEventListener('click', e => {
+          e.preventDefault(); e.stopPropagation();
+          alternarFavorito(r.idRestaurante, fav);
         });
-        fila.appendChild(b);
-      });
-      contGrupos.appendChild(sec);
-    }
-  }
-
-  function actualizar() {
-    const total = Object.values(seleccion).reduce((n, s) => n + s.size, 0);
-    document.getElementById('contador').textContent = total;
-    limpiar.classList.toggle('hidden', total === 0);
-    buscar();
-  }
-
-  limpiar.addEventListener('click', () => {
-    Object.values(seleccion).forEach(s => s.clear());
-    panel.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
-    actualizar();
-  });
-
-  input.addEventListener('input', buscar);
-
-  function buscar() {
-    const texto = input.value.trim().toLowerCase();
-    document.querySelectorAll('.restaurante').forEach(card => {
-      const okTexto = !texto
-        || card.dataset.nombre.includes(texto)
-        || card.dataset.tipoComida.toLowerCase().includes(texto)
-        || card.dataset.zona.toLowerCase().includes(texto);
-      let okFiltros = true;
-      for (const [grupo, campo] of Object.entries(CAMPOS)) {
-        const sel = seleccion[grupo];
-        if (sel && sel.size > 0) {
-          const clave = campo === 'tipoComida' ? 'tipoComida' : 'zona';
-          if (!sel.has(card.dataset[clave])) okFiltros = false;
-        }
       }
-      card.classList.toggle('hidden', !(okTexto && okFiltros));
+      lista.appendChild(a);
     });
   }
 
@@ -282,7 +428,7 @@
         if (res.ok) {
           e.target.reset();
           cerrarVentana();
-          cargar();
+          cargarOpciones().then(buscarServidor);
         } else {
           errorBox.textContent = 'No se pudo guardar (¿ya existe ese nombre en esa dirección, o el horario es inválido?)';
           errorBox.classList.remove('hidden');
@@ -294,7 +440,9 @@
     });
   }
 
-  cargar();
+  // ── Arranque: primero mis favoritos (para pintar los corazones) y luego los resultados ──
+  cargarOpciones();
+  cargarMisFavoritos().then(buscarServidor);
 })();
 </script>
 </section>

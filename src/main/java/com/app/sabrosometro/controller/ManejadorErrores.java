@@ -7,26 +7,52 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.app.sabrosometro.service.ConflictoException;
+import com.app.sabrosometro.service.NegocioException;
+import com.app.sabrosometro.service.NoAutenticadoException;
+import com.app.sabrosometro.service.PermisoException;
+
 import java.sql.SQLException;
 import java.util.Map;
 
 /**
- * Convierte los errores de PostgreSQL en respuestas HTTP claras,
- * en lugar del "500 Internal Server Error" genérico.
+ * Convierte errores en respuestas HTTP claras con el formato {"error": "..."},
+ * que es el que lee el front (textoError en restaurante.html, login.html, etc.).
  */
 @RestControllerAdvice
 public class ManejadorErrores {
 
+    // ── Excepciones de la capa de servicio ────────────────────────────
+    @ExceptionHandler(NegocioException.class)
+    public ResponseEntity<Map<String, String>> negocio(NegocioException e) {
+        return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+    }
+
+    @ExceptionHandler(ConflictoException.class)
+    public ResponseEntity<Map<String, String>> conflicto(ConflictoException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", e.getMessage()));
+    }
+
+    @ExceptionHandler(NoAutenticadoException.class)
+    public ResponseEntity<Map<String, String>> noAutenticado(NoAutenticadoException e) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", e.getMessage()));
+    }
+
+    @ExceptionHandler(PermisoException.class)
+    public ResponseEntity<Map<String, String>> sinPermiso(PermisoException e) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", e.getMessage()));
+    }
+
+    // ── Errores de PostgreSQL ─────────────────────────────────────────
     /** Violó una restricción: FK, CHECK, UNIQUE o NOT NULL → 409 Conflict. */
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<Map<String, String>> integridad(
-            DataIntegrityViolationException e) {
+    public ResponseEntity<Map<String, String>> integridad(DataIntegrityViolationException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("error", mensajeDePostgres(e)));
     }
 
     /**
-     * RAISE EXCEPTION de un procedimiento (SQLSTATE P0001) → 400 Bad Request.
+     * RAISE EXCEPTION de un procedimiento o trigger (SQLSTATE P0001) → 400 Bad Request.
      * Cualquier otro error de base de datos → 500, y el detalle queda en la consola.
      */
     @ExceptionHandler(DataAccessException.class)

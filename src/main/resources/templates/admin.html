@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{base :: layout('Sabrosometro | Administración', 'admin', ~{::section})}">
+<body>
+<section>
+<div class="max-w-5xl mx-auto">
+  <h1 class="text-4xl font-semibold text-gray-800 my-6 text-center">Administración</h1>
+
+  <div class="flex gap-2 border-b border-gray-200 mb-6">
+    <button data-tab="usuarios"    class="tab px-4 py-2 rounded-t-lg">Usuarios</button>
+    <button data-tab="comentarios" class="tab px-4 py-2 rounded-t-lg">Comentarios</button>
+    <button data-tab="ocasiones"   class="tab px-4 py-2 rounded-t-lg">Ocasiones</button>
+  </div>
+
+  <p id="mensaje" class="hidden mb-4 px-4 py-2 rounded-lg text-sm"></p>
+
+  <!-- USUARIOS -->
+  <div id="panel-usuarios" class="panel hidden">
+    <table class="w-full text-sm">
+      <thead class="text-left text-gray-500 border-b">
+        <tr><th class="py-2">Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th></th></tr>
+      </thead>
+      <tbody id="tbody-usuarios"></tbody>
+    </table>
+  </div>
+
+  <!-- COMENTARIOS -->
+  <div id="panel-comentarios" class="panel hidden">
+    <div class="flex items-center gap-3 mb-4">
+      <label for="filtro-visible" class="text-sm text-gray-600">Mostrar</label>
+      <select id="filtro-visible" class="border rounded-lg px-3 py-1">
+        <option value="">Todos</option>
+        <option value="true">Solo visibles</option>
+        <option value="false">Solo ocultos</option>
+      </select>
+    </div>
+    <table class="w-full text-sm">
+      <thead class="text-left text-gray-500 border-b">
+        <tr><th class="py-2">Restaurante</th><th>Autor</th><th class="w-1/3">Comentario</th><th>Fecha</th><th></th></tr>
+      </thead>
+      <tbody id="tbody-comentarios"></tbody>
+    </table>
+  </div>
+
+  <!-- OCASIONES -->
+  <div id="panel-ocasiones" class="panel hidden">
+    <div class="flex gap-2 mb-4">
+      <input id="nueva-ocasion" type="text" maxlength="60" placeholder="Nueva ocasión (ej. Cena romántica)"
+             class="border rounded-lg px-3 py-2 flex-1">
+      <button id="btn-agregar-ocasion" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">Agregar</button>
+    </div>
+    <ul id="lista-ocasiones" class="divide-y"></ul>
+  </div>
+</div>
+
+<script>
+(function () {
+  let yo = null;
+  try { yo = JSON.parse(sessionStorage.getItem('usuario')); } catch (e) {}
+  if (!yo) return;                                   // base.html ya redirige al login
+  if (yo.rol !== 'administrador') { location.href = '/inicio'; return; }
+
+  const JSON_HDR = { 'Content-Type': 'application/json' };
+  const $ = id => document.getElementById(id);
+
+  // ── utilidades ──────────────────────────────────────────────────
+  function el(tag, texto, clases) {
+    const e = document.createElement(tag);
+    if (texto !== undefined && texto !== null) e.textContent = texto;   // textContent: nada de HTML inyectado
+    if (clases) e.className = clases;
+    return e;
+  }
+  function boton(texto, clases, onclick) {
+    const b = el('button', texto, 'px-3 py-1 rounded-lg text-sm ' + clases);
+    b.addEventListener('click', onclick);
+    return b;
+  }
+  async function textoError(res) {
+    try { const j = await res.json(); if (j.error) return j.error; } catch (e) {}
+    return 'Error ' + res.status;
+  }
+  let timer;
+  function aviso(texto, ok) {
+    const m = $('mensaje');
+    m.textContent = texto;
+    m.className = 'mb-4 px-4 py-2 rounded-lg text-sm ' + (ok ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800');
+    clearTimeout(timer);
+    timer = setTimeout(() => m.classList.add('hidden'), 4000);
+  }
+  function fila(...celdas) {
+    const tr = el('tr', null, 'border-b align-top');
+    celdas.forEach(c => {
+      const td = el('td', null, 'py-2 pr-2');
+      if (c instanceof Node) td.appendChild(c); else td.textContent = c;
+      tr.appendChild(td);
+    });
+    return tr;
+  }
+
+  // ── pestañas ────────────────────────────────────────────────────
+  const cargadores = { usuarios: cargarUsuarios, comentarios: cargarComentarios, ocasiones: cargarOcasiones };
+  function mostrar(tab) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('hidden', p.id !== 'panel-' + tab));
+    document.querySelectorAll('.tab').forEach(b => {
+      const activa = b.dataset.tab === tab;
+      b.classList.toggle('bg-gray-100', activa);
+      b.classList.toggle('font-semibold', activa);
+    });
+    cargadores[tab]();
+  }
+  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => mostrar(b.dataset.tab)));
+
+  // ── USUARIOS (suspender / reactivar) ────────────────────────────
+  async function cargarUsuarios() {
+    const tbody = $('tbody-usuarios');
+    const res = await fetch('/usuarios');
+    if (!res.ok) { aviso(await textoError(res), false); return; }
+    const lista = await res.json();
+    tbody.replaceChildren();
+    lista.forEach(u => {
+      const suspendido = u.estado === 'suspendido';
+      const esYo = u.idUsuario === yo.idUsuario;
+      const accion = boton(suspendido ? 'Reactivar' : 'Suspender',
+          suspendido ? 'bg-green-100 text-green-800 hover:bg-green-200' : 'bg-red-100 text-red-800 hover:bg-red-200',
+          () => cambiarEstado(u, suspendido ? 'activo' : 'suspendido'));
+      if (esYo) { accion.disabled = true; accion.classList.add('opacity-40', 'cursor-not-allowed'); }
+      const estado = el('span', u.estado, 'px-2 py-0.5 rounded-full text-xs ' +
+          (suspendido ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'));
+      tbody.appendChild(fila(u.nombre, u.correo, u.rol, estado, accion));
+    });
+  }
+  async function cambiarEstado(u, nuevo) {
+    const res = await fetch('/usuarios/' + u.idUsuario + '/estado',
+        { method: 'PUT', headers: JSON_HDR, body: JSON.stringify({ estado: nuevo }) });
+    if (!res.ok) { aviso(await textoError(res), false); return; }
+    aviso(u.nombre + (nuevo === 'suspendido' ? ' fue suspendido' : ' fue reactivado'), true);
+    cargarUsuarios();
+  }
+
+  // ── COMENTARIOS (moderación) ────────────────────────────────────
+  async function cargarComentarios() {
+    const f = $('filtro-visible').value;
+    const res = await fetch('/admin/comentarios' + (f ? '?visible=' + f : ''));
+    if (!res.ok) { aviso(await textoError(res), false); return; }
+    const lista = await res.json();
+    const tbody = $('tbody-comentarios');
+    tbody.replaceChildren();
+    if (lista.length === 0) {
+      const tr = el('tr'); const td = el('td', 'No hay comentarios para mostrar.', 'py-4 text-center text-gray-500');
+      td.colSpan = 5; tr.appendChild(td); tbody.appendChild(tr); return;
+    }
+    lista.forEach(c => {
+      const autor = c.nombreUsuario + (c.estadoUsuario === 'suspendido' ? ' (suspendido)' : '');
+      const texto = el('span', c.texto, c.visible ? '' : 'text-gray-400 line-through');
+      const accion = boton(c.visible ? 'Ocultar' : 'Mostrar',
+          c.visible ? 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200' : 'bg-green-100 text-green-800 hover:bg-green-200',
+          () => cambiarVisible(c));
+      tbody.appendChild(fila(c.nombreRestaurante, autor, texto, (c.fecha || '').replace('T', ' ').substring(0, 16), accion));
+    });
+  }
+  async function cambiarVisible(c) {
+    const res = await fetch('/resenas/comentario/' + c.idComentario + '/visible',
+        { method: 'PATCH', headers: JSON_HDR, body: JSON.stringify({ visible: !c.visible }) });
+    if (!res.ok) { aviso(await textoError(res), false); return; }
+    aviso(c.visible ? 'Comentario oculto' : 'Comentario visible de nuevo', true);
+    cargarComentarios();
+  }
+  $('filtro-visible').addEventListener('change', cargarComentarios);
+
+  // ── OCASIONES (CRUD) ────────────────────────────────────────────
+  async function cargarOcasiones() {
+    const res = await fetch('/ocasion');
+    if (!res.ok) { aviso(await textoError(res), false); return; }
+    const lista = await res.json();
+    const ul = $('lista-ocasiones');
+    ul.replaceChildren();
+    lista.forEach(o => {
+      const li = el('li', null, 'flex items-center justify-between py-2');
+      li.appendChild(el('span', o.nombre));
+      const acciones = el('div', null, 'flex gap-2');
+      acciones.appendChild(boton('Renombrar', 'bg-gray-100 hover:bg-gray-200', () => renombrar(o)));
+      acciones.appendChild(boton('Eliminar', 'bg-red-100 text-red-800 hover:bg-red-200', () => eliminar(o)));
+      li.appendChild(acciones);
+      ul.appendChild(li);
+    });
+  }
+  async function agregarOcasion() {
+    const nombre = $('nueva-ocasion').value.trim();
+    if (!nombre) { aviso('Escribe el nombre de la ocasión', false); return; }
+    const res = await fetch('/ocasion', { method: 'POST', headers: JSON_HDR, body: JSON.stringify({ nombre }) });
+    if (res.status === 409) { aviso('Ya existe una ocasión con ese nombre', false); return; }
+    if (!res.ok) { aviso(await textoError(res), false); return; }
+    $('nueva-ocasion').value = '';
+    aviso('Ocasión agregada', true);
+    cargarOcasiones();
+  }
+  async function renombrar(o) {
+    const nombre = (prompt('Nuevo nombre para "' + o.nombre + '":', o.nombre) || '').trim();
+    if (!nombre || nombre === o.nombre) return;
+    const res = await fetch('/ocasion/' + o.idOcasion,
+        { method: 'PUT', headers: JSON_HDR, body: JSON.stringify({ nombre }) });
+    if (res.status === 409) { aviso('Ya existe una ocasión con ese nombre', false); return; }
+    if (!res.ok) { aviso(await textoError(res), false); return; }
+    aviso('Ocasión renombrada', true);
+    cargarOcasiones();
+  }
+  async function eliminar(o) {
+    if (!confirm('¿Eliminar "' + o.nombre + '"? También se borrarán los votos que los usuarios le dieron.')) return;
+    const res = await fetch('/ocasion/' + o.idOcasion, { method: 'DELETE' });
+    if (!res.ok) { aviso(await textoError(res), false); return; }
+    aviso('Ocasión eliminada', true);
+    cargarOcasiones();
+  }
+  $('btn-agregar-ocasion').addEventListener('click', agregarOcasion);
+  $('nueva-ocasion').addEventListener('keydown', e => { if (e.key === 'Enter') agregarOcasion(); });
+
+  mostrar('usuarios');
+})();
+</script>
+</section>
+</body>
+</html>

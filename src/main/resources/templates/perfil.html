@@ -20,11 +20,14 @@
         <script>
             const id = location.pathname.split('/').pop();
             fetch('/usuarios/' + id)
-                .then(r => r.json())
+                .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
                 .then(u => {
                     document.getElementById('nombre-usuario').textContent = u.nombre;
                     document.getElementById('nombre').textContent = u.nombre;
                     document.getElementById('correo').textContent = u.correo;
+                })
+                .catch(() => {   // 403: perfil de otra persona · 404: no existe
+                    document.getElementById('nombre-usuario').textContent = 'No se pudo cargar el perfil';
                 });
         </script>
     </div>

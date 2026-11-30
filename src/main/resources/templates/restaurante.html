@@ -28,6 +28,15 @@
         </dl>
     </div>
 
+    <!-- Mi lista (clientes y dueños) -->
+    <div id="bloqueLista" class="hidden">
+        <div class="mx-6 mb-6 flex flex-wrap items-center gap-2 text-sm">
+            <button id="btn-favorito" type="button" class="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-100 transition"><i class="fa-solid fa-heart"></i> Favorito</button>
+            <button id="btn-porvisitar" type="button" class="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-100 transition"><i class="fa-solid fa-bookmark"></i> Por visitar</button>
+            <span id="lista-msg" class="text-xs text-gray-400"></span>
+        </div>
+    </div>
+
     <!-- Cómo llegar -->
     <div class="relative h-[200px] w-full rounded-3xl overflow-hidden shadow-md border border-gray-200 mt-8 flex flex-col justify-center items-center p-6 bg-slate-900 text-center">
         <span class="text-2xl mb-2"><i class="fa-solid fa-location-dot text-red-500"></i></span>
@@ -42,6 +51,36 @@
     <!-- Platos -->
     <h2 class="text-lg font-semibold text-gray-700 my-3">Platos</h2>
     <ul id="platos" class="border border-gray-200 rounded-xl divide-y divide-gray-100 text-sm mb-6"></ul>
+
+    <!-- Ocasiones -->
+    <h2 class="text-lg font-semibold text-gray-700 my-3">¿Para qué ocasión es ideal?</h2>
+    <p id="ocasiones-ayuda" class="text-xs text-gray-400 mb-2">Toca una ocasión para votarla; vuelve a tocarla para quitar tu voto.</p>
+    <div id="ocasiones" class="flex flex-wrap gap-2 mb-6"></div>
+
+    <!-- Mi reseña (clientes y dueños) -->
+    <div id="bloqueResena" class="hidden mb-6 bg-gray-50 p-4 rounded-xl border border-gray-200">
+        <h2 id="resena-titulo" class="text-lg font-semibold text-gray-700 mb-3">Califica este restaurante</h2>
+        <div id="resena-msg" class="hidden text-sm px-4 py-2 rounded-lg mb-3"></div>
+        <form id="formResena" class="space-y-3 text-sm">
+            <div id="criterios" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+            <div id="resena-comentario-fila">
+                <textarea id="s-comentario" rows="3" maxlength="1000" placeholder="Cuéntanos tu experiencia (opcional)"
+                          class="w-full border border-gray-200 rounded-xl px-4 py-2.5 bg-white"></textarea>
+            </div>
+            <button id="resena-boton" type="submit" class="px-6 py-2.5 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold rounded-xl shadow-md transition">Publicar reseña</button>
+        </form>
+    </div>
+
+    <!-- Comentarios -->
+    <h2 class="text-lg font-semibold text-gray-700 my-3">Comentarios</h2>
+    <ul id="comentarios" class="border border-gray-200 rounded-xl divide-y divide-gray-100 text-sm mb-4"></ul>
+    <div id="bloqueComentar" class="hidden">
+        <form id="formComentario" class="mb-8 flex gap-2 text-sm">
+            <textarea id="c-texto" rows="2" maxlength="1000" required placeholder="Escribe un comentario"
+                      class="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 bg-white"></textarea>
+            <button type="submit" class="px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold rounded-xl shadow-md transition self-start">Comentar</button>
+        </form>
+    </div>
 
     <!-- Solo administrador -->
     <div id="bloqueAdmin" class="hidden">
@@ -119,7 +158,7 @@
     </div>
 </div>
 
-<script>
+<script th:inline="none">
 (function () {
   let sesion = null;
   try { sesion = JSON.parse(sessionStorage.getItem('usuario')); } catch (e) {}
@@ -168,32 +207,305 @@
     document.title = r.nombre + ' · Sabrosometro';
   }
 
-  // ── Cargar platos ──
+  // ── Utilidades ──
+  const soyCliente = !!sesion && !soyAdmin;   // el administrador modera; opinar es de clientes y dueños
+  const idRestNum  = Number(idRest);
+  const JSON_HDR   = { 'Content-Type': 'application/json' };
+
+  const ocultarError = () => $('error').classList.add('hidden');
+  async function textoError(res) {
+    try { const d = await res.json(); if (d && d.error) return d.error; } catch (e) {}
+    return 'No se pudo completar la operación (' + res.status + ')';
+  }
+  function avisoError(msg) {
+    mostrarError(msg);
+    if ($('error').scrollIntoView) $('error').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  const fechaCorta = f => {
+    const d = Array.isArray(f) ? new Date(f[0], f[1] - 1, f[2]) : new Date(f);
+    return isNaN(d) ? '' : d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
+  };
+
+  // ── Platos con sus notas (RN-09) ──
   async function cargarPlatos() {
     const ul = $('platos');
     try {
       const res = await fetch('/platos/restaurante/' + idRest);
       if (!res.ok) throw new Error(res.status);
       const platos = await res.json();
+
+      // promedio, total y mi nota de cada plato; si falla, se muestran los platos sin notas
+      const notas = {};
+      try {
+        const rn = await fetch('/resenas/platos/restaurante/' + idRest);
+        if (rn.ok) (await rn.json()).forEach(n => { notas[n.idPlato] = n; });
+      } catch (e) {}
+
       ul.innerHTML = '';
       if (platos.length === 0) {
         ul.innerHTML = '<li class="px-4 py-6 text-center text-gray-400 text-xs">Sin platos todavía.</li>';
         return;
       }
       platos.forEach(p => {
+        const n = notas[p.idPlato];
         const li = document.createElement('li');
-        li.className = 'px-4 py-3 flex justify-between';
+        li.className = 'px-4 py-3 flex justify-between gap-4';
         li.innerHTML = '<div><span class="font-medium text-gray-700 p-nombre"></span>' +
                        '<p class="text-xs text-gray-400 p-desc"></p></div>' +
-                       '<span class="text-gray-600 p-precio"></span>';
+                       '<div class="text-right shrink-0"><span class="text-gray-600 p-precio"></span>' +
+                       '<p class="text-xs text-gray-500 p-nota"></p><div class="p-estrellas"></div></div>';
         li.querySelector('.p-nombre').textContent = p.nombre;
         const d = li.querySelector('.p-desc');
         if (p.descripcion) d.textContent = p.descripcion; else d.remove();
         li.querySelector('.p-precio').textContent = dinero(p.precio);
+        li.querySelector('.p-nota').textContent =
+          (n && n.total > 0) ? '★ ' + Number(n.promedio).toFixed(1) + ' (' + n.total + ')' : 'Sin calificaciones';
+
+        const cont = li.querySelector('.p-estrellas');
+        if (soyCliente) {
+          const mia = (n && n.miPuntuacion) ? n.miPuntuacion : 0;
+          for (let i = 1; i <= 5; i++) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = '★';
+            b.title = 'Calificar con ' + i;
+            b.className = 'text-lg leading-none ' + (i <= mia ? 'text-yellow-500' : 'text-gray-300 hover:text-yellow-400');
+            b.addEventListener('click', () => calificarPlato(p.idPlato, i));
+            cont.appendChild(b);
+          }
+        } else {
+          cont.remove();
+        }
         ul.appendChild(li);
       });
     } catch (err) {
       ul.innerHTML = '<li class="px-4 py-6 text-center text-gray-400 text-xs">No se pudieron cargar los platos.</li>';
+    }
+  }
+
+  async function calificarPlato(idPlato, puntuacion) {
+    ocultarError();
+    try {
+      const res = await fetch('/resenas/platos/' + idPlato, {
+        method: 'PUT', headers: JSON_HDR, body: JSON.stringify({ puntuacion })
+      });
+      if (!res.ok) { avisoError(await textoError(res)); return; }
+      cargarPlatos();
+    } catch (err) {
+      avisoError('No se pudo conectar con el servidor');
+    }
+  }
+
+  // ── Mi lista: favorito / por visitar (RN-11) ──
+  let miLista = null;   // null = no está en mi lista; si no, 'favorito' o 'por_visitar'
+  const BOTONES_LISTA = { favorito: 'btn-favorito', por_visitar: 'btn-porvisitar' };
+
+  function pintarLista() {
+    Object.entries(BOTONES_LISTA).forEach(([tipo, id]) => {
+      $(id).className = 'px-4 py-2 rounded-xl border transition ' +
+        (miLista === tipo ? 'bg-red-500 border-red-500 text-white'
+                          : 'border-gray-200 text-gray-600 hover:bg-gray-100');
+    });
+    $('lista-msg').textContent = miLista === 'favorito' ? 'Está en tus favoritos'
+                               : miLista === 'por_visitar' ? 'Está en tu lista por visitar' : '';
+  }
+
+  async function cargarLista() {
+    $('bloqueLista').classList.remove('hidden');
+    try {
+      const res = await fetch('/favorito/restaurante/' + idRest);
+      miLista = res.ok ? (await res.json()).tipoLista : null;
+    } catch (e) { miLista = null; }
+    pintarLista();
+  }
+
+  async function elegirLista(tipo) {
+    ocultarError();
+    let res;
+    try {
+      if (miLista === null) {
+        res = await fetch('/favorito', { method: 'POST', headers: JSON_HDR,
+                                         body: JSON.stringify({ idRestaurante: idRestNum, tipoLista: tipo }) });
+      } else if (miLista === tipo) {
+        res = await fetch('/favorito/restaurante/' + idRest, { method: 'DELETE' });
+      } else {
+        res = await fetch('/favorito/restaurante/' + idRest, { method: 'PUT', headers: JSON_HDR,
+                                                               body: JSON.stringify({ tipoLista: tipo }) });
+      }
+    } catch (e) { avisoError('No se pudo conectar con el servidor'); return; }
+    if (!res.ok) { avisoError(await textoError(res)); return; }
+    miLista = (miLista === tipo) ? null : tipo;
+    pintarLista();
+  }
+
+  // ── Ocasiones: un voto por usuario, restaurante y ocasión ──
+  async function cargarOcasiones() {
+    const cont = $('ocasiones');
+    try {
+      const [rc, rm] = await Promise.all([
+        fetch('/votos-ocasion/restaurante/' + idRest),
+        fetch('/votos-ocasion/mios/restaurante/' + idRest)
+      ]);
+      if (!rc.ok) throw new Error(rc.status);
+      const conteo = await rc.json();
+      const mios = new Set(rm.ok ? (await rm.json()).map(v => v.idOcasion) : []);
+      cont.innerHTML = '';
+      if (conteo.length === 0) {
+        cont.innerHTML = '<span class="text-xs text-gray-400">No hay ocasiones registradas.</span>';
+        return;
+      }
+      conteo.forEach(o => {
+        const mio = mios.has(o.idOcasion);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'px-3 py-1.5 rounded-full border text-sm transition ' +
+          (mio ? 'bg-red-500 border-red-500 text-white'
+               : 'border-gray-200 text-gray-600' + (soyCliente ? ' hover:bg-gray-100' : ''));
+        b.textContent = o.nombre + ' · ' + o.votos;
+        if (soyCliente) b.addEventListener('click', () => votar(o.idOcasion, mio));
+        else b.disabled = true;
+        cont.appendChild(b);
+      });
+    } catch (err) {
+      cont.innerHTML = '<span class="text-xs text-gray-400">No se pudieron cargar las ocasiones.</span>';
+    }
+  }
+
+  async function votar(idOcasion, yaVote) {
+    ocultarError();
+    try {
+      const res = yaVote
+        ? await fetch('/votos-ocasion?idRestaurante=' + idRest + '&idOcasion=' + idOcasion, { method: 'DELETE' })
+        : await fetch('/votos-ocasion', { method: 'POST', headers: JSON_HDR,
+                                          body: JSON.stringify({ idRestaurante: idRestNum, idOcasion }) });
+      if (!res.ok) { avisoError(await textoError(res)); return; }
+      cargarOcasiones();
+    } catch (err) {
+      avisoError('No se pudo conectar con el servidor');
+    }
+  }
+
+  // ── Mi reseña: RF-07 (registrar) y RF-18 (modificar) ──
+  let miResena = null;   // mi calificación ya guardada, o null si todavía no he calificado
+  const CRITERIOS = [['sabor', 'Sabor'], ['atencion', 'Atención'], ['ambiente', 'Ambiente'], ['limpieza', 'Limpieza']];
+
+  function crearSelects() {
+    CRITERIOS.forEach(([id, etiqueta]) => {
+      const div = document.createElement('div');
+      div.className = 'space-y-1';
+      const lab = document.createElement('label');
+      lab.className = 'block text-xs font-semibold text-gray-600 uppercase tracking-wider';
+      lab.textContent = etiqueta;
+      const sel = document.createElement('select');
+      sel.id = 's-' + id;
+      sel.required = true;
+      sel.className = 'w-full border border-gray-200 rounded-xl px-3 py-2 bg-white';
+      sel.innerHTML = '<option value="">—</option>' + [1, 2, 3, 4, 5].map(n => '<option value="' + n + '">' + n + '</option>').join('');
+      div.appendChild(lab);
+      div.appendChild(sel);
+      $('criterios').appendChild(div);
+    });
+  }
+
+  function avisoResena(msg, ok) {
+    const box = $('resena-msg');
+    if (!msg) { box.classList.add('hidden'); return; }
+    box.textContent = msg;
+    box.className = 'text-sm px-4 py-2 rounded-lg mb-3 border ' +
+      (ok ? 'bg-green-50 border-green-200 text-green-700' : 'bg-red-50 border-red-200 text-red-700');
+  }
+
+  function pintarResena() {
+    const editando = miResena !== null;
+    $('resena-titulo').textContent = editando ? 'Tu calificación (puedes modificarla)' : 'Califica este restaurante';
+    $('resena-boton').textContent  = editando ? 'Modificar calificación' : 'Publicar reseña';
+    $('resena-comentario-fila').classList.toggle('hidden', editando);   // RF-18 solo cambia los 4 criterios
+    if (editando) {
+      $('s-sabor').value    = miResena.sabor;
+      $('s-atencion').value = miResena.atencionCliente;
+      $('s-ambiente').value = miResena.ambiente;
+      $('s-limpieza').value = miResena.limpieza;
+    }
+  }
+
+  async function cargarMiResena() {
+    try {
+      const res = await fetch('/resenas/mia/restaurante/' + idRest);
+      miResena = res.ok ? await res.json() : null;
+    } catch (e) { miResena = null; }
+    pintarResena();
+  }
+
+  async function enviarResena(e) {
+    e.preventDefault();
+    ocultarError();
+    avisoResena('', true);
+    const editando = miResena !== null;
+    const comentario = $('s-comentario').value.trim();
+    const body = {
+      idRestaurante: idRestNum,
+      sabor: Number($('s-sabor').value),
+      atencionCliente: Number($('s-atencion').value),
+      ambiente: Number($('s-ambiente').value),
+      limpieza: Number($('s-limpieza').value),
+      comentario: (editando || comentario === '') ? null : comentario
+    };
+    try {
+      const res = await fetch('/resenas', { method: editando ? 'PUT' : 'POST', headers: JSON_HDR, body: JSON.stringify(body) });
+      if (!res.ok) { avisoResena(await textoError(res), false); return; }
+      const d = await res.json();
+      avisoResena(d.mensaje + '. Promedio del restaurante: ★ ' + Number(d.promedioGeneral).toFixed(1) +
+                  ' (' + d.totalCalificaciones + ' calificaciones)', true);
+      $('s-comentario').value = '';
+      await cargarMiResena();
+      cargarRestaurante();
+      cargarComentarios();
+    } catch (err) {
+      avisoResena('No se pudo conectar con el servidor', false);
+    }
+  }
+
+  // ── Comentarios (los ocultados por el administrador no llegan) ──
+  async function cargarComentarios() {
+    const ul = $('comentarios');
+    try {
+      const res = await fetch('/resenas/restaurante/' + idRest);
+      if (!res.ok) throw new Error(res.status);
+      const lista = await res.json();
+      ul.innerHTML = '';
+      if (lista.length === 0) {
+        ul.innerHTML = '<li class="px-4 py-6 text-center text-gray-400 text-xs">Aún no hay comentarios.</li>';
+        return;
+      }
+      lista.forEach(c => {
+        const li = document.createElement('li');
+        li.className = 'px-4 py-3';
+        li.innerHTML = '<div class="flex justify-between text-xs text-gray-400">' +
+                       '<span class="font-medium text-gray-700 c-autor"></span><span class="c-fecha"></span></div>' +
+                       '<p class="text-sm text-gray-600 mt-1 c-texto"></p>';
+        li.querySelector('.c-autor').textContent = c.nombreUsuario;
+        li.querySelector('.c-fecha').textContent = fechaCorta(c.fecha);
+        li.querySelector('.c-texto').textContent = c.texto;
+        ul.appendChild(li);
+      });
+    } catch (err) {
+      ul.innerHTML = '<li class="px-4 py-6 text-center text-gray-400 text-xs">No se pudieron cargar los comentarios.</li>';
+    }
+  }
+
+  async function enviarComentario(e) {
+    e.preventDefault();
+    ocultarError();
+    const texto = $('c-texto').value.trim();
+    if (!texto) return;
+    try {
+      const res = await fetch('/resenas/comentario', { method: 'POST', headers: JSON_HDR,
+                                                       body: JSON.stringify({ idRestaurante: idRestNum, texto }) });
+      if (!res.ok) { avisoError(await textoError(res)); return; }
+      $('c-texto').value = '';
+      cargarComentarios();
+    } catch (err) {
+      avisoError('No se pudo conectar con el servidor');
     }
   }
 
@@ -277,6 +589,21 @@
 
   cargarRestaurante();
   cargarPlatos();
+  cargarComentarios();
+  cargarOcasiones();
+  if (soyCliente) {
+    crearSelects();
+    $('formResena').addEventListener('submit', enviarResena);
+    $('formComentario').addEventListener('submit', enviarComentario);
+    $('btn-favorito').addEventListener('click', () => elegirLista('favorito'));
+    $('btn-porvisitar').addEventListener('click', () => elegirLista('por_visitar'));
+    $('bloqueResena').classList.remove('hidden');
+    $('bloqueComentar').classList.remove('hidden');
+    cargarMiResena();
+    cargarLista();
+  } else {
+    $('ocasiones-ayuda').classList.add('hidden');   // el administrador solo ve los votos
+  }
 })();
 </script>
 </section>

@@ -15,7 +15,7 @@
   const lista = document.getElementById('lista');
   if (!sesion) return;   // base.html ya redirige al login
 
-  fetch('/api/favoritos/usuario/' + sesion.idUsuario)
+  fetch('/favorito/mios')
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(pintar)
     .catch(() => {
