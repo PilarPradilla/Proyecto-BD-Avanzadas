@@ -1,6 +1,3 @@
--- 05_funciones.sql: funciones almacenadas (ejecutar después de 01, 02 y 03)
-
--- Promedio general de un restaurante (misma fórmula del trigger RN-13)
 CREATE OR REPLACE FUNCTION fn_promedio_restaurante(p_id_restaurante INT)
 RETURNS NUMERIC LANGUAGE sql STABLE AS $$
     SELECT COALESCE(ROUND(AVG((sabor + atencion_cliente + ambiente + limpieza) / 4.0), 2), 0)
@@ -8,7 +5,6 @@ RETURNS NUMERIC LANGUAGE sql STABLE AS $$
      WHERE id_restaurante = p_id_restaurante;
 $$;
 
--- Promedio de un solo criterio: sabor, atencion, ambiente o limpieza
 CREATE OR REPLACE FUNCTION fn_promedio_criterio(p_id_restaurante INT, p_criterio TEXT)
 RETURNS NUMERIC LANGUAGE plpgsql STABLE AS $$
 DECLARE v NUMERIC;
@@ -28,7 +24,6 @@ BEGIN
 END;
 $$;
 
--- ¿Está abierto a esa hora? Sirve también si el horario cruza la medianoche
 CREATE OR REPLACE FUNCTION fn_esta_abierto(p_id_restaurante INT, p_hora TIME DEFAULT localtime)
 RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
     SELECT CASE WHEN hora_apertura < hora_cierre
@@ -37,7 +32,6 @@ RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
       FROM restaurante WHERE id_restaurante = p_id_restaurante;
 $$;
 
--- Mejores restaurantes, con filtros opcionales por zona y tipo de comida
 CREATE OR REPLACE FUNCTION fn_top_restaurantes(
     p_zona TEXT DEFAULT NULL, p_tipo TEXT DEFAULT NULL,
     p_min_calificaciones INT DEFAULT 1, p_limite INT DEFAULT 5)
@@ -54,7 +48,6 @@ LANGUAGE sql STABLE AS $$
      LIMIT p_limite;
 $$;
 
--- Historial de precios de un plato (RN-15)
 CREATE OR REPLACE FUNCTION fn_historial_plato(p_id_plato INT)
 RETURNS TABLE (fecha TIMESTAMP, usuario VARCHAR, precio_anterior NUMERIC,
                precio_nuevo NUMERIC, variacion_pct NUMERIC)
@@ -66,7 +59,6 @@ LANGUAGE sql STABLE AS $$
      ORDER BY h.fecha DESC, h.id_historial DESC;
 $$;
 
--- Ficha de un restaurante en JSON
 CREATE OR REPLACE FUNCTION fn_ficha_restaurante(p_id_restaurante INT)
 RETURNS JSONB LANGUAGE sql STABLE AS $$
     SELECT jsonb_build_object(
@@ -86,8 +78,6 @@ RETURNS JSONB LANGUAGE sql STABLE AS $$
       FROM restaurante r WHERE r.id_restaurante = p_id_restaurante;
 $$;
 
--- Recalcula promedio y total de todos los restaurantes.
--- Los datos de 02 se cargaron antes de existir el trigger RN-13, por eso se llama al final.
 CREATE OR REPLACE PROCEDURE pr_recalcular_promedios(INOUT p_corregidos INT DEFAULT 0)
 LANGUAGE plpgsql AS $$
 BEGIN

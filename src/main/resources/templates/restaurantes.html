@@ -461,6 +461,11 @@
     document.getElementById('formAgregar').addEventListener('submit', async (e) => {
       e.preventDefault();
       errorBox.classList.add('hidden');
+      if (document.getElementById('f-cierre').value <= document.getElementById('f-apertura').value) {
+        errorBox.textContent = 'La hora de cierre debe ser posterior a la hora de apertura';
+        errorBox.classList.remove('hidden');
+        return;
+      }
       const tel = document.getElementById('f-telefono').value.trim();
       const dueno = document.getElementById('f-dueno').value;
       const platos = [...contPlatos.querySelectorAll('.fila-plato')].map(f => ({

@@ -175,6 +175,7 @@
   }
   $('form-datos').addEventListener('submit', async e => {
     e.preventDefault();
+    if ($('d-cierre').value <= $('d-apertura').value) { aviso('La hora de cierre debe ser posterior a la hora de apertura', false); return; }
     const tel = $('d-telefono').value.trim();
     const body = {
       nombre: $('d-nombre').value.trim(),

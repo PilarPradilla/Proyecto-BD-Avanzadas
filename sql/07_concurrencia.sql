@@ -1,7 +1,3 @@
--- 07_concurrencia.sql: trigger RN-13 con bloqueo de fila (ejecutar después de 06)
--- Sin el bloqueo, dos reseñas simultáneas al mismo restaurante se pisaban
--- y total_calificaciones quedaba 1 menos. Con FOR UPDATE se hacen una tras otra.
-
 CREATE OR REPLACE FUNCTION fn_actualizar_promedio_restaurante()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE

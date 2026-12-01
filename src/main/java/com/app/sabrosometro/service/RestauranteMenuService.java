@@ -51,8 +51,8 @@ public class RestauranteMenuService {
         }
         LocalTime apertura = hora(r.horaApertura(), "apertura");
         LocalTime cierre   = hora(r.horaCierre(), "cierre");
-        if (apertura.equals(cierre)) {
-            throw new NegocioException("La hora de apertura y de cierre no pueden ser iguales");
+        if (!cierre.isAfter(apertura)) {
+            throw new NegocioException("La hora de cierre debe ser posterior a la hora de apertura");
         }
 
         List<PlatoInicial> platos = validarMenu(r.platos());

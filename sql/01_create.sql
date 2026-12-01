@@ -52,7 +52,7 @@ CREATE TABLE restaurante (
     total_calificaciones INT NOT NULL DEFAULT 0                            -- RN-13
                          CONSTRAINT ck_restaurante_total CHECK (total_calificaciones >= 0),
     CONSTRAINT uq_restaurante_nombre_dir UNIQUE (nombre, direccion),
-    CONSTRAINT ck_restaurante_horario CHECK (hora_apertura <> hora_cierre)
+    CONSTRAINT ck_restaurante_horario CHECK (hora_cierre > hora_apertura)
 );
 
 -- ---------------------------------------------------------------------

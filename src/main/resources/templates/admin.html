@@ -175,14 +175,45 @@
     const ul = $('lista-ocasiones');
     ul.replaceChildren();
     lista.forEach(o => {
-      const li = el('li', null, 'flex items-center justify-between py-2');
-      li.appendChild(el('span', o.nombre));
-      const acciones = el('div', null, 'flex gap-2');
-      acciones.appendChild(boton('Renombrar', 'bg-gray-100 hover:bg-gray-200', () => renombrar(o)));
-      acciones.appendChild(boton('Eliminar', 'bg-red-100 text-red-800 hover:bg-red-200', () => eliminar(o)));
-      li.appendChild(acciones);
+      const li = el('li', null, 'flex items-center justify-between py-2 gap-3');
       ul.appendChild(li);
+      filaNormal(o, li);
     });
+  }
+  // fila normal: nombre + botones
+  function filaNormal(o, li) {
+    li.replaceChildren();
+    li.appendChild(el('span', o.nombre));
+    const acciones = el('div', null, 'flex gap-2');
+    acciones.appendChild(boton('Renombrar', 'bg-gray-100 hover:bg-gray-200', () => filaEditar(o, li)));
+    acciones.appendChild(boton('Eliminar', 'bg-red-100 text-red-800 hover:bg-red-200', () => filaConfirmar(o, li)));
+    li.appendChild(acciones);
+  }
+  // edición en la misma fila (reemplaza la ventana del navegador)
+  function filaEditar(o, li) {
+    li.replaceChildren();
+    const input = el('input', null, 'flex-1 border rounded-lg px-3 py-1.5');
+    input.type = 'text'; input.maxLength = 60; input.value = o.nombre;
+    const acciones = el('div', null, 'flex gap-2');
+    const guardar = () => renombrar(o, input.value.trim(), li);
+    acciones.appendChild(boton('Guardar', 'bg-blue-600 text-white hover:bg-blue-700', guardar));
+    acciones.appendChild(boton('Cancelar', 'bg-gray-100 hover:bg-gray-200', () => filaNormal(o, li)));
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') guardar();
+      if (e.key === 'Escape') filaNormal(o, li);
+    });
+    li.appendChild(input);
+    li.appendChild(acciones);
+    input.focus(); input.select();
+  }
+  // confirmación en la misma fila (reemplaza el confirm del navegador)
+  function filaConfirmar(o, li) {
+    li.replaceChildren();
+    li.appendChild(el('span', '¿Eliminar "' + o.nombre + '"? También se borrarán los votos que recibió.', 'text-red-800'));
+    const acciones = el('div', null, 'flex gap-2 shrink-0');
+    acciones.appendChild(boton('Sí, eliminar', 'bg-red-600 text-white hover:bg-red-700', () => eliminar(o)));
+    acciones.appendChild(boton('Cancelar', 'bg-gray-100 hover:bg-gray-200', () => filaNormal(o, li)));
+    li.appendChild(acciones);
   }
   async function agregarOcasion() {
     const nombre = $('nueva-ocasion').value.trim();
@@ -194,9 +225,9 @@
     aviso('Ocasión agregada', true);
     cargarOcasiones();
   }
-  async function renombrar(o) {
-    const nombre = (prompt('Nuevo nombre para "' + o.nombre + '":', o.nombre) || '').trim();
-    if (!nombre || nombre === o.nombre) return;
+  async function renombrar(o, nombre, li) {
+    if (!nombre) { aviso('Escribe el nombre de la ocasión', false); return; }
+    if (nombre === o.nombre) { filaNormal(o, li); return; }
     const res = await fetch('/ocasion/' + o.idOcasion,
         { method: 'PUT', headers: JSON_HDR, body: JSON.stringify({ nombre }) });
     if (res.status === 409) { aviso('Ya existe una ocasión con ese nombre', false); return; }
@@ -205,7 +236,6 @@
     cargarOcasiones();
   }
   async function eliminar(o) {
-    if (!confirm('¿Eliminar "' + o.nombre + '"? También se borrarán los votos que los usuarios le dieron.')) return;
     const res = await fetch('/ocasion/' + o.idOcasion, { method: 'DELETE' });
     if (!res.ok) { aviso(await textoError(res), false); return; }
     aviso('Ocasión eliminada', true);

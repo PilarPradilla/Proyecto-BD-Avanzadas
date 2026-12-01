@@ -1,5 +1,3 @@
--- 08_demo_sustentacion.sql: guion de la demo, se corre sección por sección
--- Usuarios: 1 admin, 3 dueño, 6 y 8 clientes, 14 suspendido. Restaurante 6 = Al Zaatar (sin reseñas)
 \echo '=== 1. DATOS: filas por tabla'
 SELECT 'usuario' t, count(*) FROM usuario UNION ALL SELECT 'restaurante', count(*) FROM restaurante
 UNION ALL SELECT 'plato', count(*) FROM plato UNION ALL SELECT 'calificacion_restaurante', count(*) FROM calificacion_restaurante
@@ -25,7 +23,7 @@ SELECT * FROM fn_historial_plato(11);
 
 \echo '=== 6. TRANSACCIÓN: todo o nada'
 SELECT count(*) AS historial_antes FROM historial_precio_plato;
-CALL pr_ajustar_precios_menu(3, 3, 99999999999);   -- desborda NUMERIC(10,2): se revierte el menú completo
+CALL pr_ajustar_precios_menu(3, 3, 99999999999);
 SELECT count(*) AS historial_despues FROM historial_precio_plato;
 BEGIN;
 CALL pr_suspender_usuario(1, 13);

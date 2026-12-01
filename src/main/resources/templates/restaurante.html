@@ -623,6 +623,11 @@
 
     $('formEditar').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if ($('e-cierre').value <= $('e-apertura').value) {
+        $('errorEditar').textContent = 'La hora de cierre debe ser posterior a la hora de apertura';
+        $('errorEditar').classList.remove('hidden');
+        return;
+      }
       const tel = $('e-telefono').value.trim();
       const body = {
         idDueno: actual.idDueno,   // se conserva el dueño actual

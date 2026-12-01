@@ -1,15 +1,9 @@
--- 06_transacciones.sql: procedimientos transaccionales (ejecutar después de 05)
-
--- El trigger de comentarios solo valida al insertar o al cambiar el texto.
--- Antes disparaba en cualquier UPDATE y el administrador no podía ocultar
--- los comentarios de un usuario ya suspendido.
 DROP TRIGGER IF EXISTS trg_usuario_no_suspendido_comentario ON comentario;
 CREATE TRIGGER trg_usuario_no_suspendido_comentario
 BEFORE INSERT OR UPDATE OF texto ON comentario
 FOR EACH ROW
 EXECUTE FUNCTION fn_usuario_no_suspendido();
 
--- Suspende a un usuario y oculta sus comentarios; si algo falla no cambia nada
 CREATE OR REPLACE PROCEDURE pr_suspender_usuario(
     p_id_admin INT, p_id_usuario INT, INOUT p_comentarios_ocultos INT DEFAULT 0)
 LANGUAGE plpgsql AS $$
@@ -36,8 +30,6 @@ BEGIN
 END;
 $$;
 
--- Sube o baja todos los precios del menú un porcentaje; todo o nada.
--- El trigger RN-15 guarda el historial de cada plato.
 CREATE OR REPLACE PROCEDURE pr_ajustar_precios_menu(
     p_id_dueno INT, p_id_restaurante INT, p_porcentaje NUMERIC, INOUT p_platos_modificados INT DEFAULT 0)
 LANGUAGE plpgsql AS $$

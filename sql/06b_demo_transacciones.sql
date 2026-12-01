@@ -1,5 +1,3 @@
--- 06b_demo_transacciones.sql: BEGIN, COMMIT, ROLLBACK y SAVEPOINT
--- Usa los ids de 02_datos.sql. Correr con: psql -a -d <bd> -f 06b_demo_transacciones.sql
 SET client_encoding = 'UTF8';
 \echo '--- Estado inicial'
 SELECT id_restaurante, promedio_general, total_calificaciones FROM restaurante WHERE id_restaurante = 6;
@@ -21,7 +19,6 @@ SELECT promedio_general, total_calificaciones FROM restaurante WHERE id_restaura
 BEGIN;
 CALL pr_registrar_resena(9, 6, 4::smallint, 4::smallint, 4::smallint, 4::smallint, NULL);
 SAVEPOINT antes_segunda;
--- usuario 14 está suspendido: el trigger RN-14 / el procedimiento lo rechazan
 CALL pr_registrar_resena(14, 6, 1::smallint, 1::smallint, 1::smallint, 1::smallint, NULL);
 ROLLBACK TO SAVEPOINT antes_segunda;
 COMMIT;

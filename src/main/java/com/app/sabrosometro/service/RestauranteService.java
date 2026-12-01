@@ -85,7 +85,7 @@ public class RestauranteService {
         if (completo && vacio(r.getZona()))       throw new NegocioException("La zona es obligatoria");
         LocalTime a = r.getHoraApertura(), c = r.getHoraCierre();
         if (a == null || c == null) throw new NegocioException("El horario de apertura y cierre es obligatorio");
-        if (a.equals(c)) throw new NegocioException("La hora de apertura y de cierre no pueden ser iguales");
+        if (!c.isAfter(a)) throw new NegocioException("La hora de cierre debe ser posterior a la hora de apertura");
     }
 
     private void validarDueno(Integer idDueno) {
