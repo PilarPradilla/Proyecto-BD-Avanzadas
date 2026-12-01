@@ -3,85 +3,156 @@
       th:replace="~{base :: layout('Sabrosometro | Mi restaurante', 'dueno', ~{::section})}">
 <body>
 <section>
-<div class="max-w-5xl mx-auto">
+<div class="max-w-5xl mx-auto px-4">
+
+  <!-- Encabezado -->
+  <!-- <div class="relative isolate overflow-hidden rounded-3xl mt-6 p-8 sm:p-10 shadow-xl bg-[#c8442f]">
+    <div class="absolute -right-10 -top-10 w-56 h-56 rounded-full bg-white/10 -z-10"></div>
+    <div class="absolute right-24 -bottom-16 w-40 h-40 rounded-full bg-white/10 -z-10"></div>
+    <span class="inline-block bg-white/15 backdrop-blur text-white text-xs font-semibold tracking-widest uppercase px-4 py-1.5 rounded-full border border-white/30 mb-4">
+      <i class="fa-solid fa-store mr-1"></i> Panel del dueño
+    </span>
+    <h1 class="text-4xl sm:text-5xl font-extrabold text-white drop-shadow">Mi restaurante</h1>
+    <p class="text-red-50 mt-2">Administra tu información, tu menú y mira lo que opinan tus clientes.</p>
+  </div> -->
+
   <h1 class="text-5xl font-semibold text-gray-800 my-6 text-center">Mi restaurante</h1>
 
-  <p id="mensaje" class="hidden mb-4 px-4 py-2 rounded-lg text-sm"></p>
-  <p id="vacio" class="hidden text-center text-gray-500">Todavía no tienes un restaurante asignado. Pídele al administrador que te lo asigne.</p>
 
-  <div id="contenido" class="hidden space-y-8">
+  <p id="mensaje" class="hidden mt-6 px-4 py-3 rounded-xl text-sm"></p>
+  <p id="vacio" class="hidden mt-8 text-center text-gray-500 bg-gray-50 border border-gray-100 rounded-2xl p-8">
+    Todavía no tienes un restaurante asignado. Pídele al administrador que te lo asigne.
+  </p>
 
-    <!-- selector + resumen -->
-    <div class="flex flex-wrap items-center gap-4">
-      <select id="selector" class="border rounded-lg px-3 py-2"></select>
-      <div id="resumen" class="text-sm text-gray-600 flex flex-wrap gap-x-6 gap-y-1"></div>
-      <a id="ver-publica" href="#" class="ml-auto text-blue-600 hover:underline text-sm">Ver página pública →</a>
+  <div id="contenido" class="hidden space-y-8 mt-8 mb-12">
+
+    <!-- Selector + resumen -->
+    <div class="bg-white rounded-3xl shadow-lg border border-gray-100 p-6">
+      <div class="flex flex-wrap items-center gap-4">
+        <div class="relative">
+          <i class="fa-solid fa-utensils absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+          <select id="selector"
+                  class="border border-gray-200 rounded-xl pl-10 pr-4 py-2.5 bg-gray-50 font-semibold text-gray-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500 transition"></select>
+        </div>
+        <a id="ver-publica" href="#"
+           class="ml-auto inline-flex items-center gap-2 text-sm font-semibold text-[#c8442f] hover:text-red-700 transition">
+          Ver página pública <i class="fa-solid fa-arrow-right"></i>
+        </a>
+      </div>
+      <div id="resumen" class="flex flex-wrap gap-2 mt-4 text-sm"></div>
     </div>
 
     <!-- DATOS BÁSICOS (RF-14) -->
-    <div class="bg-gray-50 rounded-xl p-6">
-      <h2 class="text-lg font-semibold text-gray-700 mb-4">Datos básicos</h2>
-      <form id="form-datos" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <label class="text-sm">Nombre
-          <input id="d-nombre" required maxlength="120" class="mt-1 w-full border rounded-lg px-3 py-2"></label>
-        <label class="text-sm">Dirección
-          <input id="d-direccion" required maxlength="200" class="mt-1 w-full border rounded-lg px-3 py-2"></label>
-        <label class="text-sm">Teléfono
-          <input id="d-telefono" maxlength="20" class="mt-1 w-full border rounded-lg px-3 py-2"></label>
-        <div class="grid grid-cols-2 gap-4">
-          <label class="text-sm">Apertura
-            <input id="d-apertura" type="time" required class="mt-1 w-full border rounded-lg px-3 py-2"></label>
-          <label class="text-sm">Cierre
-            <input id="d-cierre" type="time" required class="mt-1 w-full border rounded-lg px-3 py-2"></label>
+    <div class="bg-white rounded-3xl shadow-lg border border-gray-100 p-6 sm:p-8">
+      <h2 class="text-xl font-bold text-gray-800 flex items-center gap-3 mb-6">
+        <span class="w-10 h-10 rounded-xl bg-red-50 text-[#c8442f] flex items-center justify-center"><i class="fa-solid fa-pen-to-square"></i></span>
+        Datos básicos
+      </h2>
+      <form id="form-datos" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider">Nombre</label>
+          <input id="d-nombre" required maxlength="120"
+                 class="w-full border border-gray-200 rounded-xl px-4 py-2.5 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500 transition">
         </div>
-        <div class="md:col-span-2">
-          <button class="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700">Guardar cambios</button>
-          <span class="text-xs text-gray-500 ml-3">El tipo de comida y la zona los define el administrador.</span>
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider">Dirección</label>
+          <input id="d-direccion" required maxlength="200"
+                 class="w-full border border-gray-200 rounded-xl px-4 py-2.5 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500 transition">
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider">Teléfono</label>
+          <input id="d-telefono" maxlength="20"
+                 class="w-full border border-gray-200 rounded-xl px-4 py-2.5 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500 transition">
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div class="space-y-1">
+            <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider">Apertura</label>
+            <input id="d-apertura" type="time" required
+                   class="w-full border border-gray-200 rounded-xl px-4 py-2.5 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500 transition text-gray-600">
+          </div>
+          <div class="space-y-1">
+            <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider">Cierre</label>
+            <input id="d-cierre" type="time" required
+                   class="w-full border border-gray-200 rounded-xl px-4 py-2.5 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500 transition text-gray-600">
+          </div>
+        </div>
+        <div class="md:col-span-2 pt-4 border-t border-gray-100 flex flex-wrap items-center gap-3">
+          <button class="px-6 py-2.5 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold rounded-xl shadow-md transition hover:-translate-y-0.5">
+            <i class="fa-solid fa-floppy-disk mr-1"></i> Guardar cambios
+          </button>
+          <span class="text-xs text-gray-400"><i class="fa-solid fa-circle-info mr-1"></i>El tipo de comida y la zona los define el administrador.</span>
         </div>
       </form>
     </div>
 
     <!-- MENÚ (RF-15, RF-16) -->
-    <div>
-      <h2 class="text-lg font-semibold text-gray-700 mb-3">Menú</h2>
-      <table class="w-full text-sm">
-        <thead class="text-left text-gray-500 border-b">
-          <tr><th class="py-2">Plato</th><th class="w-1/3">Descripción</th><th>Precio (COP)</th><th></th></tr>
-        </thead>
-        <tbody id="tbody-menu"></tbody>
-      </table>
+    <div class="bg-white rounded-3xl shadow-lg border border-gray-100 p-6 sm:p-8">
+      <h2 class="text-xl font-bold text-gray-800 flex items-center gap-3 mb-6">
+        <span class="w-10 h-10 rounded-xl bg-red-50 text-[#c8442f] flex items-center justify-center"><i class="fa-solid fa-bowl-food"></i></span>
+        Menú
+      </h2>
+      <div class="overflow-x-auto rounded-2xl border border-gray-100">
+        <table class="w-full text-sm">
+          <thead class="text-left text-xs uppercase tracking-wider text-gray-500 bg-gray-50">
+            <tr><th class="py-3 px-4">Plato</th><th class="w-1/3 px-2">Descripción</th><th class="px-2">Precio (COP)</th><th></th></tr>
+          </thead>
+          <tbody id="tbody-menu" class="divide-y divide-gray-100"></tbody>
+        </table>
+      </div>
 
-      <form id="form-plato" class="mt-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-end bg-gray-50 rounded-xl p-4">
-        <label class="text-sm">Nuevo plato
-          <input id="p-nombre" required maxlength="120" class="mt-1 w-full border rounded-lg px-3 py-2"></label>
-        <label class="text-sm">Descripción
-          <input id="p-descripcion" class="mt-1 w-full border rounded-lg px-3 py-2"></label>
-        <label class="text-sm">Precio
-          <input id="p-precio" type="number" min="100" step="100" required class="mt-1 w-full border rounded-lg px-3 py-2"></label>
-        <button class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">Agregar plato</button>
+      <form id="form-plato" class="mt-6 grid grid-cols-1 md:grid-cols-4 gap-3 items-end bg-gray-50 rounded-2xl border border-gray-100 p-5 text-sm">
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider">Nuevo plato</label>
+          <input id="p-nombre" required maxlength="120"
+                 class="w-full border border-gray-200 rounded-xl px-4 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-red-500 transition">
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider">Descripción</label>
+          <input id="p-descripcion"
+                 class="w-full border border-gray-200 rounded-xl px-4 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-red-500 transition">
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider">Precio</label>
+          <input id="p-precio" type="number" min="100" step="100" required
+                 class="w-full border border-gray-200 rounded-xl px-4 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-red-500 transition">
+        </div>
+        <button class="px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold rounded-xl shadow-md transition hover:-translate-y-0.5">
+          <i class="fa-solid fa-plus mr-1"></i> Agregar plato
+        </button>
       </form>
     </div>
 
     <!-- HISTORIAL DE PRECIOS (RNF-06) -->
-    <div>
-      <h2 class="text-lg font-semibold text-gray-700 mb-3">Historial de precios</h2>
-      <table class="w-full text-sm">
-        <thead class="text-left text-gray-500 border-b">
-          <tr><th class="py-2">Fecha</th><th>Plato</th><th>Cambio</th><th>Modificado por</th></tr>
-        </thead>
-        <tbody id="tbody-historial"></tbody>
-      </table>
+    <div class="bg-white rounded-3xl shadow-lg border border-gray-100 p-6 sm:p-8">
+      <h2 class="text-xl font-bold text-gray-800 flex items-center gap-3 mb-6">
+        <span class="w-10 h-10 rounded-xl bg-red-50 text-[#c8442f] flex items-center justify-center"><i class="fa-solid fa-clock-rotate-left"></i></span>
+        Historial de precios
+      </h2>
+      <div class="overflow-x-auto rounded-2xl border border-gray-100">
+        <table class="w-full text-sm">
+          <thead class="text-left text-xs uppercase tracking-wider text-gray-500 bg-gray-50">
+            <tr><th class="py-3 px-4">Fecha</th><th class="px-2">Plato</th><th class="px-2">Cambio</th><th class="px-2">Modificado por</th></tr>
+          </thead>
+          <tbody id="tbody-historial" class="divide-y divide-gray-100"></tbody>
+        </table>
+      </div>
     </div>
 
     <!-- OCASIONES Y COMENTARIOS (solo lectura) -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-      <div>
-        <h2 class="text-lg font-semibold text-gray-700 mb-3">Ocasiones recomendadas</h2>
-        <ul id="lista-ocasiones" class="divide-y text-sm"></ul>
+      <div class="bg-white rounded-3xl shadow-lg border border-gray-100 p-6 sm:p-8">
+        <h2 class="text-xl font-bold text-gray-800 flex items-center gap-3 mb-6">
+          <span class="w-10 h-10 rounded-xl bg-red-50 text-[#c8442f] flex items-center justify-center"><i class="fa-solid fa-champagne-glasses"></i></span>
+          Ocasiones recomendadas
+        </h2>
+        <ul id="lista-ocasiones" class="space-y-4 text-sm"></ul>
       </div>
-      <div>
-        <h2 class="text-lg font-semibold text-gray-700 mb-3">Comentarios de clientes</h2>
-        <ul id="lista-comentarios" class="space-y-3 text-sm max-h-96 overflow-y-auto"></ul>
+      <div class="bg-white rounded-3xl shadow-lg border border-gray-100 p-6 sm:p-8">
+        <h2 class="text-xl font-bold text-gray-800 flex items-center gap-3 mb-6">
+          <span class="w-10 h-10 rounded-xl bg-red-50 text-[#c8442f] flex items-center justify-center"><i class="fa-solid fa-comments"></i></span>
+          Comentarios de clientes
+        </h2>
+        <ul id="lista-comentarios" class="space-y-3 text-sm max-h-96 overflow-y-auto pr-1"></ul>
       </div>
     </div>
   </div>
@@ -98,6 +169,7 @@
   const $ = id => document.getElementById(id);
   const cop = n => '$' + Number(n).toLocaleString('es-CO', { maximumFractionDigits: 0 });
   const hhmm = h => (h || '').substring(0, 5);
+  const INPUT = 'border border-gray-200 rounded-xl px-3 py-2 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500 transition';
   let idRest = null;
 
   // ── utilidades ──────────────────────────────────────────────────
@@ -115,18 +187,23 @@
   function aviso(texto, ok) {
     const m = $('mensaje');
     m.textContent = texto;
-    m.className = 'mb-4 px-4 py-2 rounded-lg text-sm ' + (ok ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800');
+    m.className = 'mt-6 px-4 py-3 rounded-xl text-sm border ' +
+      (ok ? 'bg-green-50 border-green-200 text-green-700' : 'bg-red-50 border-red-200 text-red-700');
     clearTimeout(timer);
     timer = setTimeout(() => m.classList.add('hidden'), 4000);
   }
   function fila(...celdas) {
-    const tr = el('tr', null, 'border-b align-top');
-    celdas.forEach(c => {
-      const td = el('td', null, 'py-2 pr-2');
+    const tr = el('tr', null, 'align-middle hover:bg-gray-50/70 transition');
+    celdas.forEach((c, i) => {
+      const td = el('td', null, i === 0 ? 'py-3 px-4' : 'py-3 px-2');
       if (c instanceof Node) td.appendChild(c); else td.textContent = c;
       tr.appendChild(td);
     });
     return tr;
+  }
+  function filaVacia(texto, cols) {
+    const tr = el('tr'); const td = el('td', texto, 'py-8 text-center text-gray-400 text-sm');
+    td.colSpan = cols; tr.appendChild(td); return tr;
   }
 
   // ── restaurantes del dueño ──────────────────────────────────────
@@ -153,11 +230,17 @@
   async function elegir(lista, id) {
     idRest = id;
     const r = lista.find(x => x.idRestaurante === id);
-    const res = $('resumen');
-    res.replaceChildren(
-      el('span', r.tipoComida + ' · ' + r.zona),
-      el('span', '★ ' + Number(r.promedioGeneral).toFixed(2) + ' (' + r.totalCalificaciones + ' calificaciones)'),
-      el('span', r.totalPlatos + ' platos' + (r.precioPromedioPlato != null ? ' · promedio ' + cop(r.precioPromedioPlato) : '')));
+    const chip = 'inline-flex items-center gap-2 bg-gray-50 border border-gray-100 text-gray-600 px-3 py-1.5 rounded-full';
+    const mk = (icono, texto) => {
+      const s = el('span', null, chip);
+      s.innerHTML = '<i class="fa-solid ' + icono + ' text-[#c8442f]"></i>';
+      s.appendChild(document.createTextNode(texto));
+      return s;
+    };
+    $('resumen').replaceChildren(
+      mk('fa-tag', r.tipoComida + ' · ' + r.zona),
+      mk('fa-star', Number(r.promedioGeneral).toFixed(2) + ' (' + r.totalCalificaciones + ' calificaciones)'),
+      mk('fa-bowl-food', r.totalPlatos + ' platos' + (r.precioPromedioPlato != null ? ' · promedio ' + cop(r.precioPromedioPlato) : '')));
     $('ver-publica').href = '/restaurante/' + id;
     await Promise.all([cargarDatos(), cargarMenu(), cargarHistorial(), cargarOcasiones(), cargarComentarios()]);
   }
@@ -173,7 +256,7 @@
     $('d-apertura').value = hhmm(r.horaApertura);
     $('d-cierre').value = hhmm(r.horaCierre);
   }
-  $('form-datos').addEventListener('submit', async e => {
+    $('form-datos').addEventListener('submit', async e => {
     e.preventDefault();
     if ($('d-cierre').value <= $('d-apertura').value) { aviso('La hora de cierre debe ser posterior a la hora de apertura', false); return; }
     const tel = $('d-telefono').value.trim();
@@ -198,23 +281,23 @@
     const platos = await res.json();
     const tbody = $('tbody-menu');
     tbody.replaceChildren();
-    if (platos.length === 0) {
-      const tr = el('tr'); const td = el('td', 'Aún no hay platos en el menú.', 'py-4 text-center text-gray-500');
-      td.colSpan = 4; tr.appendChild(td); tbody.appendChild(tr); return;
-    }
+    if (platos.length === 0) { tbody.appendChild(filaVacia('Aún no hay platos en el menú.', 4)); return; }
     platos.forEach(p => {
-      const desc = el('input', null, 'w-full border rounded-lg px-2 py-1');
+      const desc = el('input', null, 'w-full text-sm ' + INPUT);
       desc.value = p.descripcion || '';
-      const precio = el('input', null, 'w-32 border rounded-lg px-2 py-1');
+      const precio = el('input', null, 'w-32 text-sm ' + INPUT);
       precio.type = 'number'; precio.min = '100'; precio.step = '100'; precio.value = p.precio;
 
-      const guardar = el('button', 'Guardar', 'px-3 py-1 rounded-lg text-sm bg-blue-100 text-blue-800 hover:bg-blue-200');
+      const guardar = el('button', null, 'px-3 py-2 rounded-xl text-sm font-medium bg-red-50 text-[#c8442f] hover:bg-[#c8442f] hover:text-white transition');
+      guardar.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Guardar';
       guardar.addEventListener('click', () => guardarPlato(p, precio.value, desc.value));
-      const borrar = el('button', 'Eliminar', 'px-3 py-1 rounded-lg text-sm bg-red-100 text-red-800 hover:bg-red-200');
+      const borrar = el('button', null, 'px-3 py-2 rounded-xl text-sm font-medium bg-white border border-red-300 text-red-600 hover:bg-red-50 transition');
+      borrar.innerHTML = '<i class="fa-solid fa-trash"></i>';
+      borrar.title = 'Eliminar plato';
       borrar.addEventListener('click', () => eliminarPlato(p));
       const acciones = el('div', null, 'flex gap-2'); acciones.append(guardar, borrar);
 
-      tbody.appendChild(fila(el('span', p.nombre, 'font-medium'), desc, precio, acciones));
+      tbody.appendChild(fila(el('span', p.nombre, 'font-semibold text-gray-700'), desc, precio, acciones));
     });
   }
   async function guardarPlato(p, precio, descripcion) {
@@ -254,15 +337,19 @@
     tbody.replaceChildren();
     if (!res.ok) { aviso(await textoError(res), false); return; }
     const lista = await res.json();
-    if (lista.length === 0) {
-      const tr = el('tr'); const td = el('td', 'Todavía no se han cambiado precios.', 'py-4 text-center text-gray-500');
-      td.colSpan = 4; tr.appendChild(td); tbody.appendChild(tr); return;
-    }
+    if (lista.length === 0) { tbody.appendChild(filaVacia('Todavía no se han cambiado precios.', 4)); return; }
     lista.forEach(h => {
       const sube = Number(h.precioNuevo) > Number(h.precioAnterior);
-      const cambio = el('span', cop(h.precioAnterior) + ' → ' + cop(h.precioNuevo),
-          sube ? 'text-red-700' : 'text-green-700');
-      tbody.appendChild(fila((h.fecha || '').replace('T', ' ').substring(0, 16), h.nombrePlato, cambio, h.nombreUsuario));
+      const cambio = el('span', null,
+          'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold ' +
+          (sube ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'));
+      // cambio.innerHTML = '<i class="fa-solid ' + (sube ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down') + '"></i>';
+      cambio.appendChild(document.createTextNode(cop(h.precioAnterior) + ' → ' + cop(h.precioNuevo)));
+      tbody.appendChild(fila(
+        el('span', (h.fecha || '').replace('T', ' ').substring(0, 16), 'text-gray-500'),
+        el('span', h.nombrePlato, 'font-medium text-gray-700'),
+        cambio,
+        el('span', h.nombreUsuario, 'text-gray-500')));
     });
   }
 
@@ -273,9 +360,18 @@
     ul.replaceChildren();
     if (!res.ok) return;
     const lista = (await res.json()).sort((a, b) => b.votos - a.votos);
+    if (lista.length === 0) { ul.appendChild(el('li', 'Aún no hay ocasiones registradas.', 'text-gray-400 text-center py-4')); return; }
+    const max = Math.max(1, ...lista.map(o => o.votos));
     lista.forEach(o => {
-      const li = el('li', null, 'flex justify-between py-2');
-      li.append(el('span', o.nombre), el('span', o.votos + (o.votos === 1 ? ' voto' : ' votos'), 'text-gray-500'));
+      const li = el('li');
+      const top = el('div', null, 'flex justify-between mb-1.5');
+      top.append(el('span', o.nombre, 'font-medium text-gray-700'),
+                 el('span', o.votos + (o.votos === 1 ? ' voto' : ' votos'), 'text-gray-400 text-xs'));
+      const barra = el('div', null, 'h-2 rounded-full bg-gray-100 overflow-hidden');
+      const relleno = el('div', null, 'h-full rounded-full bg-[#c8442f]');
+      relleno.style.width = Math.round((o.votos / max) * 100) + '%';
+      barra.appendChild(relleno);
+      li.append(top, barra);
       ul.appendChild(li);
     });
   }
@@ -285,11 +381,15 @@
     ul.replaceChildren();
     if (!res.ok) return;
     const lista = await res.json();
-    if (lista.length === 0) { ul.appendChild(el('li', 'Aún no hay comentarios.', 'text-gray-500')); return; }
+    if (lista.length === 0) { ul.appendChild(el('li', 'Aún no hay comentarios.', 'text-gray-400 text-center py-4')); return; }
     lista.forEach(c => {
-      const li = el('li', null, 'bg-gray-50 rounded-lg p-3');
-      li.append(el('p', c.nombreUsuario + ' · ' + (c.fecha || '').substring(0, 10), 'text-xs text-gray-500'),
-                el('p', c.texto));
+      const li = el('li', null, 'flex gap-3 bg-gray-50 border border-gray-100 rounded-2xl p-4');
+      const inicial = el('div', (c.nombreUsuario || '?').charAt(0).toUpperCase(),
+          'w-9 h-9 shrink-0 rounded-full bg-red-100 text-[#c8442f] font-bold flex items-center justify-center');
+      const cuerpo = el('div');
+      cuerpo.append(el('p', c.nombreUsuario + ' · ' + (c.fecha || '').substring(0, 10), 'text-xs text-gray-400'),
+                    el('p', c.texto, 'text-gray-700 mt-1'));
+      li.append(inicial, cuerpo);
       ul.appendChild(li);
     });
   }

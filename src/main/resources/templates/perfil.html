@@ -3,7 +3,7 @@
       th:replace="~{base :: layout('Sabrosometro | Perfil', 'restaurantes', ~{::section})}">
 <body>
 <section>
-  <div class="max-w-4xl mx-auto px-4">
+  <div class="max-w-5xl mx-auto px-4">
 
     <!-- Saludo -->
     <div class="mt-6">
@@ -23,7 +23,7 @@
 
       <div class="px-6 sm:px-10 pb-8">
         <div class="flex flex-col sm:flex-row sm:items-end gap-5 -mt-16">
-          <img src="https://th.bing.com/th/id/OIP.jf9JmF0NivpTdR2bqJB67QHaHa?r=0&o=7rm=3&rs=1&pid=ImgDetMain&o=7&rm=3"
+          <img id="foto-perfil" src="https://tse3.mm.bing.net/th/id/OIP.Ke57NdLpRjh2HqAvUdVdxgHaHa?r=0&rs=1&pid=ImgDetMain&o=7&rm=3"
                alt="Foto de perfil"
                class="w-32 h-32 sm:w-40 sm:h-40 rounded-full object-cover border-4 border-white shadow-lg mx-auto sm:mx-0">
 
@@ -128,6 +128,21 @@
           ? new Date(u.fechaRegistro + 'T00:00:00').toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' })
           : '-';
         $('bloque-password').classList.remove('hidden');
+
+      // La foto se trae desde un Json donde estan los link (para no tener que descargar las fotos por ahora)
+        const FOTO_DEF = $('foto-perfil').src;   // imagen por defecto
+        fetch('/img/usuarios/imagenes.json')
+          .then(r => r.ok ? r.json() : {})
+          .then(d => {
+            const url = d.usuarios && d.usuarios[u.idUsuario];
+            if (url) {
+              const img = $('foto-perfil');
+              img.onerror = () => { img.onerror = null; img.src = FOTO_DEF; };   // si el link está roto
+              img.src = url;
+            }
+          })
+          .catch(() => {});
+
       })
       .catch(err => {   // 403: perfil de otra persona · 404: no existe
         $('nombre-usuario').textContent = '';

@@ -20,14 +20,44 @@
     </div>
 
     <!-- Datos -->
-    <div class="my-8 px-6">
-        <p id="r-tipo" class="text-gray-500 mb-1"></p>
-        <p id="r-promedio" class="text-sm text-gray-600 mb-4"></p>
-        <dl class="text-sm space-y-2 mb-8">
-            <div class="flex gap-2"><dt class="w-28"><i class="fa-solid fa-map-location-dot"></i> Dirección</dt><dd id="r-direccion" class="text-gray-700"></dd></div>
-            <div class="flex gap-2"><dt class="w-28"><i class="fa-solid fa-location-crosshairs"></i> Zona</dt><dd id="r-zona" class="text-gray-700"></dd></div>
-            <div class="flex gap-2"><dt class="w-28"><i class="fa-solid fa-clock"></i> Horario</dt><dd id="r-horario" class="text-gray-700"></dd></div>
-            <div id="fila-tel" class="hidden flex gap-2"><dt class="w-28"><i class="fa-solid fa-phone-volume"></i> Teléfono</dt><dd id="r-telefono" class="text-gray-700"></dd></div>
+    <div class="my-8 rounded-3xl bg-white border border-gray-100 shadow-lg p-6 sm:p-8">
+        <div class="flex flex-wrap items-center gap-3 mb-10">
+          <p class="inline-block bg-red-50 text-[#c8442f] text-xs font-semibold uppercase tracking-widest px-4 py-1.5 rounded-full border border-red-100">Tipo de Comida: <span id="r-tipo"></span></p>
+            <span class="inline-flex items-center gap-2 bg-yellow-50 text-yellow-700 text-sm font-semibold px-4 py-1.5 rounded-full border border-yellow-100">
+                <i class="fa-solid fa-star text-yellow-500"></i>
+                <span id="r-promedio"></span>
+            </span>
+        </div>
+
+        <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5 text-sm">
+            <div class="flex items-start gap-3">
+                <i class="fa-solid fa-map-location-dot text-[#c8442f] mt-1 w-4 text-center"></i>
+                <div>
+                    <dt class="text-xs text-gray-400 uppercase tracking-wider">Dirección</dt>
+                    <dd id="r-direccion" class="font-medium text-gray-700 mt-0.5"></dd>
+                </div>
+            </div>
+            <div class="flex items-start gap-3">
+                <i class="fa-solid fa-location-crosshairs text-[#c8442f] mt-1 w-4 text-center"></i>
+                <div>
+                    <dt class="text-xs text-gray-400 uppercase tracking-wider">Zona</dt>
+                    <dd id="r-zona" class="font-medium text-gray-700 mt-0.5"></dd>
+                </div>
+            </div>
+            <div class="flex items-start gap-3">
+                <i class="fa-solid fa-clock text-[#c8442f] mt-1 w-4 text-center"></i>
+                <div>
+                    <dt class="text-xs text-gray-400 uppercase tracking-wider">Horario</dt>
+                    <dd id="r-horario" class="font-medium text-gray-700 mt-0.5"></dd>
+                </div>
+            </div>
+            <div id="fila-tel" class="hidden flex items-start gap-3">
+                <i class="fa-solid fa-phone-volume text-[#c8442f] mt-1 w-4 text-center"></i>
+                <div>
+                    <dt class="text-xs text-gray-400 uppercase tracking-wider">Teléfono</dt>
+                    <dd id="r-telefono" class="font-medium text-gray-700 mt-0.5"></dd>
+                </div>
+            </div>
         </dl>
     </div>
 
