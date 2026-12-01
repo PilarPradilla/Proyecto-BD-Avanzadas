@@ -1,30 +1,52 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sabrosometro</title>
+    <title>Sabrosómetro</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <script src="https://kit.fontawesome.com/e97de7ac91.js" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="/tema.css">
+    <style>
+        body {
+            background-color: var(--fondo);
+            color: var(--tinta);
+            font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%236f625c' stroke-opacity='0.075' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3C!-- plato --%3E%3Ccircle cx='38' cy='40' r='13'/%3E%3Ccircle cx='38' cy='40' r='6'/%3E%3C!-- tenedor y cuchillo --%3E%3Cpath d='M112 26 v14 M117 26 v14 M122 26 v14 M112 40 q5 6 10 0 M117 46 v10'/%3E%3Cpath d='M132 26 q7 8 0 20 v10'/%3E%3C!-- taza --%3E%3Cpath d='M30 112 h16 v9 a8 8 0 0 1 -16 0 z'/%3E%3Cpath d='M46 114 h4 a4 4 0 0 1 0 8 h-4'/%3E%3C!-- estrella --%3E%3Cpolygon points='122,102 124.5,109 132,109 126,113.5 128.3,120.5 122,116 115.7,120.5 118,113.5 112,109 119.5,109'/%3E%3C/g%3E%3C/svg%3E");
+        }
+    </style>
 </head>
-<body class="bg-white flex h-screen overflow-hidden place-content-center">
-    <div class="min-h-[70vh] flex flex-col items-center justify-center text-center px-4">
-    <h1 class="text-5xl font-semibold text-gray-800 mb-4">Bienvenido a Sabrosometro</h1>
-    <p class="text-lg text-gray-500 max-w-md mb-10">
-        Descubre restaurantes, mira sus platos y guarda tus favoritos.
-    </p>
+<body class="min-h-screen flex items-center justify-center p-4">
+    <div class="relative overflow-hidden w-full max-w-xl rounded-3xl bg-[var(--tarjeta)] border border-[var(--borde)] shadow-[0_24px_55px_-22px_rgba(43,33,30,0.18)] px-6 pt-12 pb-11 sm:px-11 sm:pt-14 sm:pb-12 text-center">
+        <!-- Acento superior sutil -->
+        <div class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[var(--marca-oscuro)] via-[var(--marca)] to-[#e06a54]"></div>
 
-    <div class="flex flex-col sm:flex-row gap-3">
-        <a href="login.html"
-           class="px-8 py-3 rounded-xl bg-gray-900 text-white font-medium hover:bg-gray-700 transition">
-            Ingresar
-        </a>
-        <a href="registro.html"
-           class="px-8 py-3 rounded-xl bg-white border border-gray-300 text-gray-800 font-medium hover:bg-gray-50 transition">
-            Registrarse
-        </a>
+        <!-- Emblema minimalista -->
+        <div class="mx-auto mb-6 w-16 h-16 rounded-full bg-[var(--fondo)] border border-[var(--borde)] shadow-inner flex items-center justify-center text-[var(--marca)] text-xl">
+            <i class="fa-solid fa-utensils"></i>
+        </div>
+
+        <h1 class="text-4xl sm:text-5xl font-bold tracking-tight text-[var(--tinta)] mb-3">
+            Bienvenido a <span class="text-[var(--marca)]">Sabrosómetro</span>
+        </h1>
+
+        <!-- Línea divisoria delicada -->
+        <div class="w-14 h-0.5 bg-[var(--borde)] mx-auto my-5 rounded-full"></div>
+
+        <p class="text-base sm:text-lg text-[var(--tinta-suave)] max-w-md mx-auto leading-relaxed mb-9">
+            Descubre restaurantes, mira sus platos y guarda tus favoritos.
+        </p>
+
+        <div class="flex flex-col sm:flex-row justify-center gap-3.5">
+            <a href="login.html"
+               class="px-8 py-3.5 rounded-xl bg-[var(--marca)] text-white font-semibold shadow-sm hover:bg-[var(--marca-oscuro)] hover:-translate-y-0.5 transition duration-200">
+                Ingresar
+            </a>
+            <a href="registro.html"
+               class="px-8 py-3.5 rounded-xl bg-[var(--fondo)] border border-[var(--borde)] text-[var(--tinta)] font-semibold hover:bg-[var(--marca-suave)] hover:border-[#dfc8ba] hover:-translate-y-0.5 transition duration-200">
+                Registrarse
+            </a>
+        </div>
     </div>
-</div>
-    
 </body>
 </html>

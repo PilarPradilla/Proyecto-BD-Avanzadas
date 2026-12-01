@@ -9,20 +9,23 @@
     <link rel="stylesheet" href="/tema.css">
 </head>
 <body class="bg-white flex h-screen overflow-hidden place-content-center">
-    <div class="flex flex-col items-center justify-center text-center max-w-sm mx-auto">
-        <h1 class="text-3xl font-semibold text-gray-800 mb-6">Iniciar sesión</h1>
+    <div class="relative overflow-hidden flex flex-col items-center justify-center text-center max-w-sm mx-auto">
+        <div class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[var(--marca-oscuro)] via-[var(--marca)] to-[#e06a54]"></div>
 
-        <div id="error" class="hidden mb-4 bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2 rounded-lg"></div>
+        <h1 class="text-3xl font-semibold text-gray-800">Iniciar sesión</h1>
+        <div class="w-12 h-0.5 bg-[#eadfd6] my-4 rounded-full"></div>
 
-        <form id="formLogin" class="space-y-3">
+        <div id="error" class="hidden mb-4 w-full bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2 rounded-lg text-left"></div>
+
+        <form id="formLogin" class="space-y-3 w-full">
             <input type="email" id="correo" name="correo" placeholder="Correo" required
-                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                class="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm">
             <input type="password" id="contrasena" name="contrasena" placeholder="Contraseña" required
-                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
-            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg">Entrar</button>
+                class="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm">
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2.5 rounded-lg cursor-pointer">Entrar</button>
         </form>
 
-        <p class="text-sm text-gray-500 mt-4">¿No tienes cuenta? <a href="registro.html" class="text-blue-600 hover:underline">Regístrate</a></p>
+        <p class="text-sm text-gray-500 mt-5">¿No tienes cuenta? <a href="registro.html" class="text-blue-600 font-medium hover:underline">Regístrate</a></p>
     </div>
 
     <script>
