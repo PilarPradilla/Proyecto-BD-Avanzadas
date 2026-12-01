@@ -1,3 +1,8 @@
+
+-- FUNCIÓN: fn_promedio_restaurante
+-- Se llama cuando se necesita el promedio general de un restaurante.
+-- Promedia los 4 criterios (sabor, atención, ambiente, limpieza) de todas sus calificaciones.
+-- Devuelve 0 si el restaurante aún no tiene calificaciones.
 CREATE OR REPLACE FUNCTION fn_promedio_restaurante(p_id_restaurante INT)
 RETURNS NUMERIC LANGUAGE sql STABLE AS $$
     SELECT COALESCE(ROUND(AVG((sabor + atencion_cliente + ambiente + limpieza) / 4.0), 2), 0)
@@ -5,6 +10,10 @@ RETURNS NUMERIC LANGUAGE sql STABLE AS $$
      WHERE id_restaurante = p_id_restaurante;
 $$;
 
+
+-- FUNCIÓN: fn_promedio_criterio
+-- Se llama para ver el promedio de un solo criterio de un restaurante.
+-- Valida que el criterio sea sabor, atencion, ambiente o limpieza y promedia esa columna.
 CREATE OR REPLACE FUNCTION fn_promedio_criterio(p_id_restaurante INT, p_criterio TEXT)
 RETURNS NUMERIC LANGUAGE plpgsql STABLE AS $$
 DECLARE v NUMERIC;
@@ -24,6 +33,10 @@ BEGIN
 END;
 $$;
 
+
+-- FUNCIÓN: fn_esta_abierto
+-- Se llama para saber si un restaurante está abierto a una hora (por defecto, la actual).
+-- Compara la hora con apertura y cierre, y también cubre horarios que cruzan la medianoche.
 CREATE OR REPLACE FUNCTION fn_esta_abierto(p_id_restaurante INT, p_hora TIME DEFAULT localtime)
 RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
     SELECT CASE WHEN hora_apertura < hora_cierre
@@ -32,6 +45,11 @@ RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
       FROM restaurante WHERE id_restaurante = p_id_restaurante;
 $$;
 
+
+-- FUNCIÓN: fn_top_restaurantes
+-- Se llama para armar el ranking de mejores restaurantes.
+-- Filtra por zona, tipo de comida y mínimo de calificaciones (todo opcional), ordena por
+-- promedio general y devuelve la posición de cada restaurante.
 CREATE OR REPLACE FUNCTION fn_top_restaurantes(
     p_zona TEXT DEFAULT NULL, p_tipo TEXT DEFAULT NULL,
     p_min_calificaciones INT DEFAULT 1, p_limite INT DEFAULT 5)
@@ -48,6 +66,10 @@ LANGUAGE sql STABLE AS $$
      LIMIT p_limite;
 $$;
 
+
+-- FUNCIÓN: fn_historial_plato
+-- Se llama para consultar los cambios de precio de un plato.
+-- Lee historial_precio_plato, que llena automáticamente el trigger RN-15.
 CREATE OR REPLACE FUNCTION fn_historial_plato(p_id_plato INT)
 RETURNS TABLE (fecha TIMESTAMP, usuario VARCHAR, precio_anterior NUMERIC,
                precio_nuevo NUMERIC, variacion_pct NUMERIC)
@@ -59,6 +81,10 @@ LANGUAGE sql STABLE AS $$
      ORDER BY h.fecha DESC, h.id_historial DESC;
 $$;
 
+-- FUNCIÓN: fn_ficha_restaurante
+-- Se llama para obtener toda la información de un restaurante en una sola consulta.
+-- Arma un JSON con los datos del restaurante, el promedio por criterio, el precio promedio
+-- de sus platos, la ocasión más votada y la cantidad de comentarios visibles.
 CREATE OR REPLACE FUNCTION fn_ficha_restaurante(p_id_restaurante INT)
 RETURNS JSONB LANGUAGE sql STABLE AS $$
     SELECT jsonb_build_object(
@@ -78,6 +104,10 @@ RETURNS JSONB LANGUAGE sql STABLE AS $$
       FROM restaurante r WHERE r.id_restaurante = p_id_restaurante;
 $$;
 
+-- PROCEDIMIENTO: pr_recalcular_promedios
+-- Se ejecuta a mano (CALL) cuando los promedios guardados pueden estar desactualizados.
+-- Los datos de 02 se cargaron antes de existir el trigger RN-13, así que recalcula
+-- promedio y total de cada restaurante y devuelve cuántos corrigió.
 CREATE OR REPLACE PROCEDURE pr_recalcular_promedios(INOUT p_corregidos INT DEFAULT 0)
 LANGUAGE plpgsql AS $$
 BEGIN
