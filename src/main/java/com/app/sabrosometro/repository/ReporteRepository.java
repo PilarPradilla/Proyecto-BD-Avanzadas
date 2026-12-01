@@ -77,6 +77,28 @@ public class ReporteRepository {
     }
 
     /**
+     * P9 para UN restaurante (panel del dueño): platos que cuestan más que el promedio de ESE restaurante.
+     * Se compara contra el promedio sin redondear; el redondeo es solo para mostrarlo.
+     */
+    public List<PlatoSobrePromedio> platosSobrePromedioDeRestaurante(int idRestaurante) {
+        return jdbc.query("""
+                SELECT p.id_plato, p.nombre AS plato, r.nombre AS restaurante, p.precio,
+                       ROUND(a.promedio, 2) AS precio_promedio
+                  FROM plato p
+                  JOIN restaurante r ON r.id_restaurante = p.id_restaurante
+                  JOIN (SELECT id_restaurante, AVG(precio) AS promedio
+                          FROM plato WHERE id_restaurante = ? GROUP BY id_restaurante) a
+                    ON a.id_restaurante = p.id_restaurante
+                 WHERE p.precio > a.promedio
+                 ORDER BY p.precio DESC, p.nombre
+                """,
+                (rs, n) -> new PlatoSobrePromedio(rs.getInt("id_plato"), rs.getString("plato"),
+                        rs.getString("restaurante"), rs.getBigDecimal("precio"),
+                        rs.getBigDecimal("precio_promedio")),
+                idRestaurante);
+    }
+
+    /**
      * P10: usuarios con más comentarios que el promedio de comentarios por usuario de TODA la plataforma.
      * El promedio es (comentarios totales) / (usuarios registrados): los que no han comentado cuentan como 0.
      * Se cuentan todos los comentarios escritos, también los que el administrador ocultó.

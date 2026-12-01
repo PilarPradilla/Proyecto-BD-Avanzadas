@@ -9,6 +9,7 @@
   <div class="flex gap-2 border-b border-gray-200 mb-6">
     <button data-tab="usuarios"    class="tab px-4 py-2 rounded-t-lg">Usuarios</button>
     <button data-tab="comentarios" class="tab px-4 py-2 rounded-t-lg">Comentarios</button>
+    <button data-tab="menus"       class="tab px-4 py-2 rounded-t-lg">Menús</button>
     <button data-tab="ocasiones"   class="tab px-4 py-2 rounded-t-lg">Ocasiones</button>
   </div>
 
@@ -40,6 +41,31 @@
       </thead>
       <tbody id="tbody-comentarios"></tbody>
     </table>
+  </div>
+
+  <!-- MENÚS (RF-12, RF-13): registrar platos y cambiar precio / descripción -->
+  <div id="panel-menus" class="panel hidden">
+    <div class="flex items-center gap-3 mb-4">
+      <label for="sel-restaurante" class="text-sm text-gray-600">Restaurante</label>
+      <select id="sel-restaurante" class="border rounded-lg px-3 py-2"></select>
+    </div>
+    <table class="w-full text-sm">
+      <thead class="text-left text-gray-500 border-b">
+        <tr><th class="py-2">Plato</th><th class="w-1/3">Descripción</th><th>Precio (COP)</th><th></th></tr>
+      </thead>
+      <tbody id="tbody-menu"></tbody>
+    </table>
+    <p class="text-xs text-gray-500 mt-2">Del plato solo se pueden cambiar el precio y la descripción.</p>
+
+    <form id="form-plato" class="mt-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-end bg-gray-50 rounded-xl p-4">
+      <label class="text-sm">Nuevo plato
+        <input id="p-nombre" required maxlength="120" class="mt-1 w-full border rounded-lg px-3 py-2"></label>
+      <label class="text-sm">Descripción
+        <input id="p-descripcion" class="mt-1 w-full border rounded-lg px-3 py-2"></label>
+      <label class="text-sm">Precio
+        <input id="p-precio" type="number" min="0.01" step="any" required class="mt-1 w-full border rounded-lg px-3 py-2"></label>
+      <button class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">Agregar plato</button>
+    </form>
   </div>
 
   <!-- OCASIONES -->
@@ -98,7 +124,7 @@
   }
 
   // ── pestañas ────────────────────────────────────────────────────
-  const cargadores = { usuarios: cargarUsuarios, comentarios: cargarComentarios, ocasiones: cargarOcasiones };
+  const cargadores = { usuarios: cargarUsuarios, comentarios: cargarComentarios, menus: cargarMenus, ocasiones: cargarOcasiones };
   function mostrar(tab) {
     document.querySelectorAll('.panel').forEach(p => p.classList.toggle('hidden', p.id !== 'panel-' + tab));
     document.querySelectorAll('.tab').forEach(b => {
@@ -166,6 +192,70 @@
     cargarComentarios();
   }
   $('filtro-visible').addEventListener('change', cargarComentarios);
+
+  // ── MENÚS (registrar platos y modificar precio / descripción) ───
+  const cop = n => '$' + Number(n).toLocaleString('es-CO', { maximumFractionDigits: 2 });
+
+  async function cargarMenus() {
+    const sel = $('sel-restaurante');
+    const previo = sel.value;                       // conserva el restaurante elegido al volver a la pestaña
+    const res = await fetch('/restaurantes');
+    if (!res.ok) { aviso(await textoError(res), false); return; }
+    const lista = (await res.json()).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    sel.replaceChildren();
+    lista.forEach(r => {
+      const o = el('option', r.nombre + ' · ' + r.zona); o.value = r.idRestaurante; sel.appendChild(o);
+    });
+    if (previo && lista.some(r => String(r.idRestaurante) === previo)) sel.value = previo;
+    await cargarPlatosMenu();
+  }
+
+  async function cargarPlatosMenu() {
+    const tbody = $('tbody-menu');
+    tbody.replaceChildren();
+    if (!$('sel-restaurante').value) return;
+    const res = await fetch('/platos/restaurante/' + $('sel-restaurante').value);
+    if (!res.ok) { aviso(await textoError(res), false); return; }
+    const platos = await res.json();
+    if (platos.length === 0) {
+      const tr = el('tr'); const td = el('td', 'Este restaurante aún no tiene platos.', 'py-4 text-center text-gray-500');
+      td.colSpan = 4; tr.appendChild(td); tbody.appendChild(tr); return;
+    }
+    platos.forEach(p => {
+      const desc = el('input', null, 'w-full border rounded-lg px-2 py-1');
+      desc.value = p.descripcion || '';
+      const precio = el('input', null, 'w-32 border rounded-lg px-2 py-1');
+      precio.type = 'number'; precio.min = '0.01'; precio.step = 'any'; precio.value = p.precio;
+      const guardar = boton('Guardar', 'bg-blue-100 text-blue-800 hover:bg-blue-200',
+                            () => guardarPlato(p, precio.value, desc.value));
+      tbody.appendChild(fila(el('span', p.nombre, 'font-medium'), desc, precio, guardar));
+    });
+  }
+
+  async function guardarPlato(p, precio, descripcion) {
+    if (!(Number(precio) > 0)) { aviso('El precio debe ser mayor que cero', false); return; }
+    const res = await fetch('/platos/' + p.idPlato, { method: 'PUT', headers: JSON_HDR,
+      body: JSON.stringify({ precio: Number(precio), descripcion: descripcion.trim() || null }) });
+    if (!res.ok) { aviso(await textoError(res), false); return; }
+    aviso('"' + p.nombre + '" actualizado (' + cop(precio) + ')', true);
+    cargarPlatosMenu();
+  }
+
+  $('sel-restaurante').addEventListener('change', cargarPlatosMenu);
+  $('form-plato').addEventListener('submit', async e => {
+    e.preventDefault();
+    const body = {
+      idRestaurante: Number($('sel-restaurante').value),
+      nombre: $('p-nombre').value.trim(),
+      descripcion: $('p-descripcion').value.trim() || null,
+      precio: Number($('p-precio').value)
+    };
+    const res = await fetch('/platos', { method: 'POST', headers: JSON_HDR, body: JSON.stringify(body) });
+    if (!res.ok) { aviso(await textoError(res), false); return; }
+    $('form-plato').reset();
+    aviso('Plato "' + body.nombre + '" agregado', true);
+    cargarPlatosMenu();
+  });
 
   // ── OCASIONES (CRUD) ────────────────────────────────────────────
   async function cargarOcasiones() {

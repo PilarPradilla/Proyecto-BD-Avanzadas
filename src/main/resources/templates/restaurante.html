@@ -91,6 +91,12 @@
     <h2 class="text-lg font-semibold text-gray-700 my-3">Platos</h2>
     <ul id="platos" class="border border-gray-200 rounded-xl divide-y divide-gray-100 text-sm mb-6 bg-white"></ul>
 
+    <!-- Los cinco platos más caros del catálogo (P8) -->
+    <div id="bloqueTopCaros" class="hidden mb-6">
+        <h2 class="text-lg font-semibold text-gray-700 my-3">Los cinco platos más caros del catálogo</h2>
+        <ol id="top-caros" class="border border-gray-200 rounded-xl divide-y divide-gray-100 text-sm bg-white"></ol>
+    </div>
+
     <!-- Platos con fotos (no implementado) -->
     <!-- <div id="platos" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8"></div> -->
     
@@ -417,6 +423,30 @@
     }
   }
 
+  // ── Los cinco platos más caros del catálogo ──
+  async function cargarTopCaros() {
+    const ol = $('top-caros');
+    try {
+      const res = await fetch('/reportes/platos-mas-caros');
+      if (!res.ok) throw new Error(res.status);
+      const lista = await res.json();
+      ol.innerHTML = '';
+      lista.forEach((p, i) => {
+        const li = document.createElement('li');
+        li.className = 'px-4 py-3 flex justify-between gap-4';
+        li.innerHTML = '<div><span class="font-medium text-gray-700"><span class="t-pos text-gray-400 mr-2"></span><span class="t-plato"></span></span>' +
+                       '<p class="t-rest text-xs text-gray-400"></p></div>' +
+                       '<span class="t-precio text-gray-600 shrink-0"></span>';
+        li.querySelector('.t-pos').textContent = (i + 1) + '.';
+        li.querySelector('.t-plato').textContent = p.plato;
+        li.querySelector('.t-rest').textContent = p.restaurante;
+        li.querySelector('.t-precio').textContent = dinero(p.precio);
+        ol.appendChild(li);
+      });
+      if (lista.length > 0) $('bloqueTopCaros').classList.remove('hidden');
+    } catch (e) { /* es un complemento: si falla, el bloque queda oculto */ }
+  }
+
   // ── Mi lista: favorito / por visitar (RN-11) ──
   let miLista = null;   // null = no está en mi lista; si no, 'favorito' o 'por_visitar'
   const BOTONES_LISTA = { favorito: 'btn-favorito', por_visitar: 'btn-porvisitar' };
@@ -727,6 +757,7 @@
     $('bloqueComentar').classList.remove('hidden');
     cargarMiResena();
     cargarLista();
+    cargarTopCaros();
   } else {
     $('ocasiones-ayuda').classList.add('hidden');   // el administrador solo ve los votos
   }
