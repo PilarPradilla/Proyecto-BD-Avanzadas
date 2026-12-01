@@ -11,6 +11,7 @@
     <button data-tab="comentarios" class="tab px-4 py-2 rounded-t-lg">Comentarios</button>
     <button data-tab="menus"       class="tab px-4 py-2 rounded-t-lg">Menús</button>
     <button data-tab="ocasiones"   class="tab px-4 py-2 rounded-t-lg">Ocasiones</button>
+    <button data-tab="activos"     class="tab px-4 py-2 rounded-t-lg">Usuarios activos</button>
   </div>
 
   <p id="mensaje" class="hidden mb-4 px-4 py-2 rounded-lg text-sm"></p>
@@ -66,6 +67,17 @@
         <input id="p-precio" type="number" min="0.01" step="any" required class="mt-1 w-full border rounded-lg px-3 py-2"></label>
       <button class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">Agregar plato</button>
     </form>
+  </div>
+
+  <!-- USUARIOS ACTIVOS: más comentarios que el promedio de la plataforma -->
+  <div id="panel-activos" class="panel hidden">
+    <p id="activos-ayuda" class="text-sm text-gray-600 mb-4"></p>
+    <table class="w-full text-sm">
+      <thead class="text-left text-gray-500 border-b">
+        <tr><th class="py-2">Usuario</th><th>Comentarios</th><th>Sobre el promedio</th></tr>
+      </thead>
+      <tbody id="tbody-activos"></tbody>
+    </table>
   </div>
 
   <!-- OCASIONES -->
@@ -124,7 +136,8 @@
   }
 
   // ── pestañas ────────────────────────────────────────────────────
-  const cargadores = { usuarios: cargarUsuarios, comentarios: cargarComentarios, menus: cargarMenus, ocasiones: cargarOcasiones };
+  const cargadores = { usuarios: cargarUsuarios, comentarios: cargarComentarios, menus: cargarMenus,
+                        ocasiones: cargarOcasiones, activos: cargarActivos };
   function mostrar(tab) {
     document.querySelectorAll('.panel').forEach(p => p.classList.toggle('hidden', p.id !== 'panel-' + tab));
     document.querySelectorAll('.tab').forEach(b => {
@@ -256,6 +269,27 @@
     aviso('Plato "' + body.nombre + '" agregado', true);
     cargarPlatosMenu();
   });
+
+  // ── USUARIOS ACTIVOS (más comentarios que el promedio de la plataforma) ──
+  async function cargarActivos() {
+    const res = await fetch('/reportes/usuarios-mas-activos');
+    if (!res.ok) { aviso(await textoError(res), false); return; }
+    const lista = await res.json();
+    const tbody = $('tbody-activos');
+    tbody.replaceChildren();
+    if (lista.length === 0) {
+      $('activos-ayuda').textContent = 'Ningún usuario supera el promedio de comentarios de la plataforma.';
+      return;
+    }
+    const prom = Number(lista[0].promedioPlataforma);
+    $('activos-ayuda').textContent = 'Usuarios con más comentarios que el promedio de la plataforma (' +
+        prom.toLocaleString('es-CO', { maximumFractionDigits: 2 }) + ' comentarios por usuario).';
+    lista.forEach(u => {
+      const extra = u.comentarios - prom;
+      tbody.appendChild(fila(u.nombre, String(u.comentarios),
+          el('span', '+' + extra.toLocaleString('es-CO', { maximumFractionDigits: 2 }), 'text-green-700')));
+    });
+  }
 
   // ── OCASIONES (CRUD) ────────────────────────────────────────────
   async function cargarOcasiones() {
