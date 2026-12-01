@@ -4,7 +4,7 @@
 <body>
 <section>
 <div class="max-w-5xl mx-auto">
-  <h1 class="text-4xl font-semibold text-gray-800 my-6 text-center">Mi restaurante</h1>
+  <h1 class="text-5xl font-semibold text-gray-800 my-6 text-center">Mi restaurante</h1>
 
   <p id="mensaje" class="hidden mb-4 px-4 py-2 rounded-lg text-sm"></p>
   <p id="vacio" class="hidden text-center text-gray-500">Todavía no tienes un restaurante asignado. Pídele al administrador que te lo asigne.</p>
@@ -57,7 +57,7 @@
         <label class="text-sm">Descripción
           <input id="p-descripcion" class="mt-1 w-full border rounded-lg px-3 py-2"></label>
         <label class="text-sm">Precio
-          <input id="p-precio" type="number" min="1" step="100" required class="mt-1 w-full border rounded-lg px-3 py-2"></label>
+          <input id="p-precio" type="number" min="100" step="100" required class="mt-1 w-full border rounded-lg px-3 py-2"></label>
         <button class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">Agregar plato</button>
       </form>
     </div>
@@ -205,7 +205,7 @@
       const desc = el('input', null, 'w-full border rounded-lg px-2 py-1');
       desc.value = p.descripcion || '';
       const precio = el('input', null, 'w-32 border rounded-lg px-2 py-1');
-      precio.type = 'number'; precio.min = '1'; precio.step = '100'; precio.value = p.precio;
+      precio.type = 'number'; precio.min = '100'; precio.step = '100'; precio.value = p.precio;
 
       const guardar = el('button', 'Guardar', 'px-3 py-1 rounded-lg text-sm bg-blue-100 text-blue-800 hover:bg-blue-200');
       guardar.addEventListener('click', () => guardarPlato(p, precio.value, desc.value));

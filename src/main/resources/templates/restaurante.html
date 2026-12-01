@@ -3,17 +3,17 @@
       th:replace="~{base :: layout('Sabrosometro | Restaurante', 'restaurantes', ~{::section})}">
 <body>
 <section>
-<div class="max-w-4xl mx-auto">
+<div class="max-w-5xl mx-auto px-4">
     <a href="/restaurantes-pagina" class="text-sm text-blue-600 hover:underline">← Volver a la lista</a>
 
     <div id="error" class="hidden mt-4 bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2 rounded-lg"></div>
 
-    <!-- Portada -->
-    <div class="relative h-[300px] w-full rounded-3xl overflow-hidden flex flex-col justify-center items-center p-8 mt-8 text-center">
-        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent -z-10"></div>
-        <div id="portada-img" class="absolute inset-0 bg-cover bg-center scale-105 blur-[1px] brightness-90 -z-20"
+    <!-- Portada (isolate: necesario para que los -z-* queden dentro de este contenedor) -->
+    <div class="relative isolate h-[300px] w-full rounded-3xl overflow-hidden flex flex-col justify-center items-center p-8 mt-8 text-center">
+        <div id="portada-img" class="absolute inset-0 -z-20 bg-cover bg-center scale-105 brightness-90"
              style="background-image: url('https://th.bing.com/th/id/R.ec6bf82064d04642edacc92026c44f1c?rik=1iFxq0nAIXuesA&pid=ImgRaw&r=0');"></div>
-        <h1 id="r-nombre" class="text-5xl font-bold text-white drop-shadow-lg relative z-10"></h1>
+        <div class="absolute inset-0 -z-10 bg-gradient-to-t from-black/90 via-black/20 to-transparent"></div>
+        <h2 id="r-nombre" class="text-5xl font-bold text-white drop-shadow-lg relative z-10"></h2>
         <a id="link-gestionar" href="#" class="hidden relative z-10 mt-4 px-5 py-2 bg-white/90 hover:bg-white text-gray-800 text-sm font-semibold rounded-xl shadow">
             <i class="fa-solid fa-pen-to-square"></i> Gestionar mi restaurante
         </a>
@@ -41,19 +41,27 @@
     </div>
 
     <!-- Cómo llegar -->
-    <div class="relative h-[200px] w-full rounded-3xl overflow-hidden shadow-md border border-gray-200 mt-8 flex flex-col justify-center items-center p-6 bg-slate-900 text-center">
-        <span class="text-2xl mb-2"><i class="fa-solid fa-location-dot text-red-500"></i></span>
-        <h4 class="text-white font-bold text-lg mb-1">¿Cómo llegar?</h4>
-        <p id="mapa-direccion" class="text-gray-300 text-sm mb-4"></p>
-        <a id="mapa-link" href="#" target="_blank" rel="noopener"
-           class="bg-red-600 hover:bg-red-700 text-white font-medium px-5 py-2.5 rounded-xl shadow transition text-sm flex items-center gap-2">
-            <span>Ver en Google Maps</span>
-        </a>
+    <div class="relative w-full rounded-3xl overflow-hidden shadow-md border border-gray-200 mt-8 mb-8">
+        <iframe id="mapa-iframe"
+                class="w-full h-[300px]"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                allowfullscreen>
+        </iframe>
+        <div class="flex items-center justify-between gap-3 bg-slate-900 p-4">
+            <p id="mapa-direccion" class="text-gray-300 text-sm"></p>
+            <a id="mapa-link" href="#" target="_blank" rel="noopener"
+               class="bg-red-600 hover:bg-red-700 text-white font-medium px-4 py-2 rounded-xl text-sm whitespace-nowrap">
+                ¿Cómo llegar?
+            </a>
+        </div>
     </div>
 
     <!-- Platos -->
     <h2 class="text-lg font-semibold text-gray-700 my-3">Platos</h2>
-    <ul id="platos" class="border border-gray-200 rounded-xl divide-y divide-gray-100 text-sm mb-6"></ul>
+    <!-- <ul id="platos" class="border border-gray-200 rounded-xl divide-y divide-gray-100 text-sm mb-6"></ul> -->
+    <div id="platos" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8"></div>
+    
 
     <!-- Ocasiones -->
     <h2 class="text-lg font-semibold text-gray-700 my-3">¿Para qué ocasión es ideal?</h2>
@@ -76,7 +84,7 @@
 
     <!-- Comentarios -->
     <h2 class="text-lg font-semibold text-gray-700 my-3">Comentarios</h2>
-    <ul id="comentarios" class="border border-gray-200 rounded-xl divide-y divide-gray-100 text-sm mb-4"></ul>
+    <ul id="comentarios" class="border border-gray-200 rounded-xl divide-y divide-gray-100 text-sm mb-4 bg-white"></ul>
     <div id="bloqueComentar" class="hidden">
         <form id="formComentario" class="mb-8 flex gap-2 text-sm">
             <textarea id="c-texto" rows="2" maxlength="1000" required placeholder="Escribe un comentario"
@@ -213,8 +221,11 @@
     } else {
       $('fila-tel').classList.add('hidden');
     }
+    // Mapa
+    const q = encodeURIComponent(r.direccion + ', Bogotá, Colombia');
     $('mapa-direccion').textContent = r.direccion;
-    $('mapa-link').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(r.direccion);
+    $('mapa-iframe').src = 'https://www.google.com/maps?q=' + q + '&output=embed';
+    $('mapa-link').href = 'https://www.google.com/maps/search/?api=1&query=' + q;
     document.title = r.nombre + ' · Sabrosometro';
   }
 
@@ -237,9 +248,9 @@
     return isNaN(d) ? '' : d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
   };
 
-  // ── Platos con sus notas (RN-09) ──
+  // ── Platos (tarjetas) con sus notas (RN-09) ──
   async function cargarPlatos() {
-    const ul = $('platos');
+    const cont = $('platos');
     try {
       const res = await fetch('/platos/restaurante/' + idRest);
       if (!res.ok) throw new Error(res.status);
@@ -252,27 +263,37 @@
         if (rn.ok) (await rn.json()).forEach(n => { notas[n.idPlato] = n; });
       } catch (e) {}
 
-      ul.innerHTML = '';
+      cont.innerHTML = '';
       if (platos.length === 0) {
-        ul.innerHTML = '<li class="px-4 py-6 text-center text-gray-400 text-xs">Sin platos todavía.</li>';
+        cont.innerHTML = '<p class="col-span-full text-center text-gray-400 text-xs py-6">Sin platos todavía.</p>';
         return;
       }
       platos.forEach(p => {
         const n = notas[p.idPlato];
-        const li = document.createElement('li');
-        li.className = 'px-4 py-3 flex justify-between gap-4';
-        li.innerHTML = '<div><span class="font-medium text-gray-700 p-nombre"></span>' +
-                       '<p class="text-xs text-gray-400 p-desc"></p></div>' +
-                       '<div class="text-right shrink-0"><span class="text-gray-600 p-precio"></span>' +
-                       '<p class="text-xs text-gray-500 p-nota"></p><div class="p-estrellas"></div></div>';
-        li.querySelector('.p-nombre').textContent = p.nombre;
-        const d = li.querySelector('.p-desc');
+        const card = document.createElement('div');
+        card.className = 'group bg-white rounded-2xl shadow-md hover:shadow-xl border border-gray-100 overflow-hidden transition duration-300 hover:-translate-y-1';
+        card.innerHTML =
+          '<div class="relative h-48 overflow-hidden">' +
+            '<img class="w-full h-full object-cover group-hover:scale-105 transition duration-500" ' +
+                 'src="https://tse1.mm.bing.net/th/id/OIP.G2HMoVaTQd3nu0MphZXUcAHaJf?r=0&rs=1&pid=ImgDetMain&o=7&rm=3" alt="">' +
+            '<span class="p-precio absolute top-3 right-3 bg-[#c8442f] text-white text-sm font-semibold px-3 py-1 rounded-full shadow"></span>' +
+          '</div>' +
+          '<div class="p-5">' +
+            '<p class="p-nombre text-lg font-bold text-gray-800 mb-1"></p>' +
+            '<p class="p-desc text-sm text-gray-500 line-clamp-3"></p>' +
+            '<p class="p-nota text-xs text-gray-500 mt-3"></p>' +
+            '<div class="p-estrellas mt-1"></div>' +
+          '</div>';
+
+        card.querySelector('.p-nombre').textContent = p.nombre;
+        card.querySelector('img').alt = p.nombre;
+        const d = card.querySelector('.p-desc');
         if (p.descripcion) d.textContent = p.descripcion; else d.remove();
-        li.querySelector('.p-precio').textContent = dinero(p.precio);
-        li.querySelector('.p-nota').textContent =
+        card.querySelector('.p-precio').textContent = dinero(p.precio);
+        card.querySelector('.p-nota').textContent =
           (n && n.total > 0) ? '★ ' + Number(n.promedio).toFixed(1) + ' (' + n.total + ')' : 'Sin calificaciones';
 
-        const cont = li.querySelector('.p-estrellas');
+        const est = card.querySelector('.p-estrellas');
         if (soyCliente) {
           const mia = (n && n.miPuntuacion) ? n.miPuntuacion : 0;
           for (let i = 1; i <= 5; i++) {
@@ -280,19 +301,76 @@
             b.type = 'button';
             b.textContent = '★';
             b.title = 'Calificar con ' + i;
-            b.className = 'text-lg leading-none ' + (i <= mia ? 'text-yellow-500' : 'text-gray-300 hover:text-yellow-400');
+            b.className = 'text-xl leading-none ' + (i <= mia ? 'text-yellow-500' : 'text-gray-300 hover:text-yellow-400');
             b.addEventListener('click', () => calificarPlato(p.idPlato, i));
-            cont.appendChild(b);
+            est.appendChild(b);
           }
         } else {
-          cont.remove();
+          est.remove();
         }
-        ul.appendChild(li);
+        cont.appendChild(card);
       });
     } catch (err) {
-      ul.innerHTML = '<li class="px-4 py-6 text-center text-gray-400 text-xs">No se pudieron cargar los platos.</li>';
+      cont.innerHTML = '<p class="col-span-full text-center text-gray-400 text-xs py-6">No se pudieron cargar los platos.</p>';
     }
   }
+
+    // ── Platos con sus notas anterior  (RN-09) ──
+  // async function cargarPlatos() {
+  //   const ul = $('platos');
+  //   try {
+  //     const res = await fetch('/platos/restaurante/' + idRest);
+  //     if (!res.ok) throw new Error(res.status);
+  //     const platos = await res.json();
+
+  //     // promedio, total y mi nota de cada plato; si falla, se muestran los platos sin notas
+  //     const notas = {};
+  //     try {
+  //       const rn = await fetch('/resenas/platos/restaurante/' + idRest);
+  //       if (rn.ok) (await rn.json()).forEach(n => { notas[n.idPlato] = n; });
+  //     } catch (e) {}
+
+  //     ul.innerHTML = '';
+  //     if (platos.length === 0) {
+  //       ul.innerHTML = '<li class="px-4 py-6 text-center text-gray-400 text-xs">Sin platos todavía.</li>';
+  //       return;
+  //     }
+  //     platos.forEach(p => {
+  //       const n = notas[p.idPlato];
+  //       const li = document.createElement('li');
+  //       li.className = 'px-4 py-3 flex justify-between gap-4';
+  //       li.innerHTML = '<div><span class="font-medium text-gray-700 p-nombre"></span>' +
+  //                      '<p class="text-xs text-gray-400 p-desc"></p></div>' +
+  //                      '<div class="text-right shrink-0"><span class="text-gray-600 p-precio"></span>' +
+  //                      '<p class="text-xs text-gray-500 p-nota"></p><div class="p-estrellas"></div></div>';
+  //       li.querySelector('.p-nombre').textContent = p.nombre;
+  //       const d = li.querySelector('.p-desc');
+  //       if (p.descripcion) d.textContent = p.descripcion; else d.remove();
+  //       li.querySelector('.p-precio').textContent = dinero(p.precio);
+  //       li.querySelector('.p-nota').textContent =
+  //         (n && n.total > 0) ? '★ ' + Number(n.promedio).toFixed(1) + ' (' + n.total + ')' : 'Sin calificaciones';
+
+  //       const cont = li.querySelector('.p-estrellas');
+  //       if (soyCliente) {
+  //         const mia = (n && n.miPuntuacion) ? n.miPuntuacion : 0;
+  //         for (let i = 1; i <= 5; i++) {
+  //           const b = document.createElement('button');
+  //           b.type = 'button';
+  //           b.textContent = '★';
+  //           b.title = 'Calificar con ' + i;
+  //           b.className = 'text-lg leading-none ' + (i <= mia ? 'text-yellow-500' : 'text-gray-300 hover:text-yellow-400');
+  //           b.addEventListener('click', () => calificarPlato(p.idPlato, i));
+  //           cont.appendChild(b);
+  //         }
+  //       } else {
+  //         cont.remove();
+  //       }
+  //       ul.appendChild(li);
+  //     });
+  //   } catch (err) {
+  //     ul.innerHTML = '<li class="px-4 py-6 text-center text-gray-400 text-xs">No se pudieron cargar los platos.</li>';
+  //   }
+  // }
 
   async function calificarPlato(idPlato, puntuacion) {
     ocultarError();

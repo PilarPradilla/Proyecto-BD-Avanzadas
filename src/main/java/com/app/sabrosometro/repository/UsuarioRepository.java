@@ -105,6 +105,20 @@ public class UsuarioRepository {
         return namedJdbc.update(sql, params) > 0;
     }
 
+    /** true si la contraseña actual era correcta y se cambió; false si no coincide o el id no existe. */
+    // public boolean cambiarContrasena(int id, String actual, String nueva) {
+    //     return jdbc.update(
+    //         "UPDATE usuario SET contrasena_hash = crypt(?, gen_salt('bf')) " +
+    //         "WHERE id_usuario = ? AND contrasena_hash = crypt(?, contrasena_hash)",
+    //         nueva, id, actual) > 0;
+    // }
+
+    /** Guarda un hash nuevo. true si el id existe. */
+    public boolean actualizarContrasena(int id, String nuevoHash) {
+        return jdbc.update("UPDATE usuario SET contrasena_hash = ? WHERE id_usuario = ?",
+                        nuevoHash, id) > 0;
+    }
+
     // ── DELETE ─────────────────────────────────────────────────────────
 
     public boolean delete(int id) {

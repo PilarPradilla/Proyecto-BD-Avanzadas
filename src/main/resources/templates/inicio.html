@@ -2,27 +2,162 @@
 <html xmlns:th="http://www.thymeleaf.org"
       th:replace="~{base :: layout('Sabrosometro | Restaurantes', 'restaurantes', ~{::section})}">
 <body>
-    <section>
-      <div class="max-w-4xl mx-auto">
-          <h1 class="text-4xl font-semibold text-gray-800 my-8 text-center">Bienvenida a Sabrosometro</h1>
+<section>
+  <div class="max-w-5xl mx-auto px-4">
 
-          <div class="p-6 rounded-xl border border-gray-200 relative overflow-hidden isolate flex flex-col justify-end">
-              
-              <div 
-                  class="absolute inset-0 -z-10 bg-cover bg-center bg-no-repeat scale-110 blur-[4px] brightness-50"
-                  style="background-image: url('https://dynamic-media-cdn.tripadvisor.com/media/photo-o/2e/55/bd/e2/our-stunning-main-restaurant.jpg?w=1200&h=700&s=1');"
-              ></div>
-              
-              <h2 class="text-2xl font-bold text-white drop-shadow-lg">¿Quieres descubrir nuevos sabores?</h2>
-              <p class="text-gray-200 mt-2 drop-shadow-md">Explora los restaurantes, mira sus platos y califica tus favoritos.</p>
-              <a href="/restaurantes-pagina"
-                class="inline-block mt-4 bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-3 rounded-lg shadow-lg self-start">
-                  Ver restaurantes
-              </a>
-          </div>
+    <!-- Banner -->
+    <div class="relative isolate overflow-hidden rounded-3xl mt-6 min-h-[480px] flex items-center justify-center text-center p-8 shadow-xl">
+      <div class="absolute inset-0 -z-20 bg-cover bg-center scale-110 blur-[3px] brightness-50"
+           style="background-image: url('https://dynamic-media-cdn.tripadvisor.com/media/photo-o/2e/55/bd/e2/our-stunning-main-restaurant.jpg?w=1200&h=700&s=1');"></div>
+      <div class="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/30 to-transparent"></div>
 
-          <h2 class="my-4 text-lg font-medium text-gray-800">¡Disfruta de la experiencia!</h2>
+      <div class="max-w-2xl">
+        <span class="inline-block bg-white/15 backdrop-blur text-white text-xs font-semibold tracking-widest uppercase px-4 py-1.5 rounded-full border border-white/30 mb-5">
+          <i class="fa-solid fa-utensils mr-1"></i> <span id="hero-badge">Sabrosometro</span> 
+        </span>
+        <h2 id="hero-titulo" class="text-4xl sm:text-6xl font-extrabold text-white drop-shadow-lg leading-tight">
+          Descubre nuevos sabores
+        </h2>
+        <p id="hero-texto" class="text-gray-200 text-lg mt-4 drop-shadow-md">
+          Explora restaurantes, mira sus platos y califica tus favoritos.
+        </p>
+
+        <div class="flex flex-col sm:flex-row gap-3 justify-center mt-8">
+            <a id="btn-secundario" href="#como-funciona"
+                class="bg-white/10 hover:bg-white/20 backdrop-blur text-white font-semibold px-8 py-3.5 rounded-xl border border-white/40 transition">
+                Cómo funciona
+            </a>
+            <a id="btn-principal" href="/mi-restaurante"
+                class="bg-red-600 hover:bg-red-700 text-white font-semibold px-8 py-3.5 rounded-xl shadow-lg transition hover:-translate-y-0.5">
+                Ver restaurantes <i class="fa-solid fa-arrow-right ml-1"></i>
+            </a>
+        </div>
       </div>
-    </section>
+
+    </div>
+
+    <!-- ESTADÍSTICAS -->
+    <!-- <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 -mt-10 relative z-10 px-4 sm:px-10">
+      <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 text-center">
+        <p class="text-3xl font-extrabold text-red-600">+100</p>
+        <p class="text-sm text-gray-500 mt-1">Restaurantes</p>
+      </div>
+      <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 text-center">
+        <p class="text-3xl font-extrabold text-red-600">+500</p>
+        <p class="text-sm text-gray-500 mt-1">Platos calificados</p>
+      </div>
+      <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 text-center">
+        <p class="text-3xl font-extrabold text-red-600">4.8 <i class="fa-solid fa-star text-yellow-400 text-2xl"></i></p>
+        <p class="text-sm text-gray-500 mt-1">Satisfacción promedio</p>
+      </div>
+    </div> -->
+
+    <!-- CÓMO FUNCIONA -->
+    <div id="como-funciona" class="seccion-cliente mt-20 text-center scroll-mt-24">
+      <h2 class="text-3xl font-bold text-gray-800">¡Disfruta de la experiencia!</h2>
+      <p class="text-gray-500 mt-2">Tres pasos para encontrar tu próximo lugar favorito</p>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-10">
+        <div class="group bg-white rounded-2xl border border-gray-100 shadow-md hover:shadow-xl p-8 transition duration-300 hover:-translate-y-1">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-red-50 text-[#c8442f] flex items-center justify-center text-2xl group-hover:bg-[#c8442f] group-hover:text-white transition">
+            <i class="fa-solid fa-magnifying-glass"></i>
+          </div>
+          <h3 class="text-lg font-bold text-gray-800 mt-5">Explora</h3>
+          <p class="text-sm text-gray-500 mt-2">Busca por nombre, tipo de comida o zona y encuentra el lugar ideal.</p>
+        </div>
+
+        <div class="group bg-white rounded-2xl border border-gray-100 shadow-md hover:shadow-xl p-8 transition duration-300 hover:-translate-y-1">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-red-50 text-[#c8442f] flex items-center justify-center text-2xl group-hover:bg-[#c8442f] group-hover:text-white transition">
+            <i class="fa-solid fa-bowl-food"></i>
+          </div>
+          <h3 class="text-lg font-bold text-gray-800 mt-5">Descubre sus platos</h3>
+          <p class="text-sm text-gray-500 mt-2">Mira el menú, los precios y las opiniones de otros comensales.</p>
+        </div>
+
+        <div class="group bg-white rounded-2xl border border-gray-100 shadow-md hover:shadow-xl p-8 transition duration-300 hover:-translate-y-1">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-red-50 text-[#c8442f] flex items-center justify-center text-2xl group-hover:bg-[#c8442f] group-hover:text-white transition">
+            <i class="fa-solid fa-star"></i>
+          </div>
+          <h3 class="text-lg font-bold text-gray-800 mt-5">Califica y guarda</h3>
+          <p class="text-sm text-gray-500 mt-2">Puntúa tus experiencias y guarda tus favoritos para volver.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL DUEÑO (solo se muestra al rol dueño) -->
+    <div id="panel-dueno" class="hidden mt-20 text-center scroll-mt-24">
+      <h2 class="text-3xl font-bold text-gray-800">Haz crecer tu restaurante</h2>
+      <p class="text-gray-500 mt-2">Todo lo que necesitas para estar cerca de tus clientes</p>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-10">
+        <div class="group bg-white rounded-2xl border border-gray-100 shadow-md hover:shadow-xl p-8 transition duration-300 hover:-translate-y-1">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-red-50 text-[#c8442f] flex items-center justify-center text-2xl group-hover:bg-[#c8442f] group-hover:text-white transition">
+            <i class="fa-solid fa-pen-to-square"></i>
+          </div>
+          <h3 class="text-lg font-bold text-gray-800 mt-5">Mantén tu info al día</h3>
+          <p class="text-sm text-gray-500 mt-2">Actualiza horarios, platos y precios cuando quieras.</p>
+        </div>
+
+        <div class="group bg-white rounded-2xl border border-gray-100 shadow-md hover:shadow-xl p-8 transition duration-300 hover:-translate-y-1">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-red-50 text-[#c8442f] flex items-center justify-center text-2xl group-hover:bg-[#c8442f] group-hover:text-white transition">
+            <i class="fa-solid fa-star"></i>
+          </div>
+          <h3 class="text-lg font-bold text-gray-800 mt-5">Revisa tus calificaciones</h3>
+          <p class="text-sm text-gray-500 mt-2">Mira cómo te evalúan en sabor, atención, ambiente y limpieza.</p>
+        </div>
+
+        <div class="group bg-white rounded-2xl border border-gray-100 shadow-md hover:shadow-xl p-8 transition duration-300 hover:-translate-y-1">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-red-50 text-[#c8442f] flex items-center justify-center text-2xl group-hover:bg-[#c8442f] group-hover:text-white transition">
+            <i class="fa-solid fa-comments"></i>
+          </div>
+          <h3 class="text-lg font-bold text-gray-800 mt-5">Lee los comentarios</h3>
+          <p class="text-sm text-gray-500 mt-2">Conoce la opinión de tus comensales y mejora cada día.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- LLAMADO FINAL -->
+    <div class="mt-20 mb-10 rounded-3xl bg-[#c8442f] p-10 sm:p-14 text-center shadow-xl">
+      <h2 id="cta-titulo" class="text-2xl sm:text-3xl font-extrabold text-white">¿Listo para tu próxima comida?</h2>
+      <p id="cta-texto" class="text-red-50 mt-2">Miles de sabores te esperan. Empieza a explorar ahora.</p>
+      <a id="cta-boton" href="/restaurantes-pagina"
+         class="inline-block mt-6 bg-white text-[#c8442f] hover:bg-red-50 font-bold px-8 py-3.5 rounded-xl shadow-lg transition hover:-translate-y-0.5">
+        Ver restaurantes
+      </a>
+    </div>
+
+
+
+  </div>
+
+  <script>
+  (function () {
+    let sesion = null;
+    try { sesion = JSON.parse(sessionStorage.getItem('usuario')); } catch (e) {}
+    if (!sesion || sesion.rol !== 'dueño') return;   // clientes y admin ven la página normal
+
+    const $ = id => document.getElementById(id);
+
+    // Textos para el dueño
+    $('hero-badge').textContent = 'Panel del dueño';
+    $('hero-titulo').innerHTML  = 'Gestiona tu restaurante';
+    $('hero-texto').textContent = 'Revisa tus calificaciones, comentarios y mantén tu información al día.';
+    $('btn-principal').innerHTML = 'Ver mi restaurante <i class="fa-solid fa-arrow-right ml-1"></i>';
+    $('btn-secundario').href = '#panel-dueno';   // baja a la sección del dueño
+
+    $('cta-titulo').textContent = '¿Listo para ver cómo te va?';
+    $('cta-texto').textContent  = 'Revisa lo que dicen tus clientes sobre tu restaurante.';
+    $('cta-boton').textContent  = 'Ver mi restaurante';
+
+    // Ocultar lo pensado para clientes y mostrar lo del dueño
+    document.querySelectorAll('.seccion-cliente').forEach(el => el.classList.add('hidden'));
+    $('panel-dueno').classList.remove('hidden');
+
+    // Buscar el restaurante de este dueño y apuntar los botones a él
+    $('btn-principal').href = '/mi-restaurante';
+    $('cta-boton').href = '/mi-restaurante';
+  })();
+  </script>
+</section>
 </body>
 </html>

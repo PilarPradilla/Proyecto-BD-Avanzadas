@@ -1,36 +1,169 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{base :: layout('Sabrosometro | Restaurantes', 'restaurantes', ~{::section})}">
+      th:replace="~{base :: layout('Sabrosometro | Perfil', 'restaurantes', ~{::section})}">
 <body>
-    <section>
-    <div class="max-w-4xl mx-auto">
-        <h1 class="text-2xl font-semibold mt-4">Buen día, <span id="nombre-usuario"></span></h1>
-        <p>Lorem ipsum dolor sit amet consectetur adipisicing elit. Facere, veritatis.</p>
-        <div class="flex items-center gap-4 mt-8 bg-gray-100 p-4 rounded-lg p-8">
-            <div class="flex flex-col w-3/4">
-                <p>rol</p>
-                <p id="nombre" class="text-2xl font-semibold"></p>
-                <p id="correo" class="text-gray-600"></p>
-            </div>
-            <img src="https://th.bing.com/th/id/OIP.jf9JmF0NivpTdR2bqJB67QHaHa?r=0&o=7rm=3&rs=1&pid=ImgDetMain&o=7&rm=3" alt=""
-                 class="w-40 h-40 rounded-full object-cover">
-        </div>
-        
+<section>
+  <div class="max-w-4xl mx-auto px-4">
 
-        <script>
-            const id = location.pathname.split('/').pop();
-            fetch('/usuarios/' + id)
-                .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-                .then(u => {
-                    document.getElementById('nombre-usuario').textContent = u.nombre;
-                    document.getElementById('nombre').textContent = u.nombre;
-                    document.getElementById('correo').textContent = u.correo;
-                })
-                .catch(() => {   // 403: perfil de otra persona · 404: no existe
-                    document.getElementById('nombre-usuario').textContent = 'No se pudo cargar el perfil';
-                });
-        </script>
+    <!-- Saludo -->
+    <div class="mt-6">
+      <h2 class="text-3xl sm:text-4xl font-extrabold">
+        <span id="saludo">Buen día</span>,
+        <span id="nombre-usuario" class="bg-[#2b211e] bg-clip-text text-transparent"></span>
+      </h2>
+      <p class="text-gray-500 mt-2">Qué bueno verte de nuevo. Aquí tienes el resumen de tu cuenta.</p>
     </div>
-    </section>
+
+    <!-- Error -->
+    <div id="error" class="hidden mt-4 bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2 rounded-lg"></div>
+
+    <!-- Tarjeta de perfil -->
+    <div class="relative mt-8 rounded-3xl overflow-hidden shadow-xl border border-gray-100 bg-white">
+      <div class="h-32" style="background-image: url('https://th.bing.com/th/id/R.ec6bf82064d04642edacc92026c44f1c?rik=1iFxq0nAIXuesA&pid=ImgRaw&r=0')"></div>
+
+      <div class="px-6 sm:px-10 pb-8">
+        <div class="flex flex-col sm:flex-row sm:items-end gap-5 -mt-16">
+          <img src="https://th.bing.com/th/id/OIP.jf9JmF0NivpTdR2bqJB67QHaHa?r=0&o=7rm=3&rs=1&pid=ImgDetMain&o=7&rm=3"
+               alt="Foto de perfil"
+               class="w-32 h-32 sm:w-40 sm:h-40 rounded-full object-cover border-4 border-white shadow-lg mx-auto sm:mx-0">
+
+          <div class="text-center sm:text-left sm:pb-2 flex-1">
+            <span id="rol"
+                  class="inline-block bg-red-50 text-red-600 text-xs font-semibold uppercase tracking-widest px-3 py-1 rounded-full border border-red-100">
+              rol
+            </span>
+            <p id="nombre" class="text-2xl sm:text-3xl font-bold text-gray-800 mt-2"></p>
+            <p id="correo" class="text-gray-500 flex items-center justify-center sm:justify-start gap-2 mt-1"></p>
+          </div>
+        </div>
+
+        <!-- Datos -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8">
+
+          <div class="rounded-2xl bg-gray-50 border border-gray-100 p-4 flex items-center gap-4">
+            <div class="w-11 h-8 rounded-xl bg-red-100 text-red-600 flex items-center justify-center">
+              <i class="fa-solid fa-user-shield"></i>
+            </div>
+            <div>
+              <p class="text-xs text-gray-400 uppercase tracking-wider">Rol</p>
+              <p id="dato-rol" class="font-semibold text-gray-700 capitalize">-</p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-gray-50 border border-gray-100 p-4 flex items-center gap-4">
+            <div class="w-11 h-8 rounded-xl bg-green-100 text-green-600 flex items-center justify-center">
+              <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <div>
+              <p class="text-xs text-gray-400 uppercase tracking-wider">Estado</p>
+              <p id="dato-estado" class="font-semibold text-gray-700 capitalize">-</p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-gray-50 border border-gray-100 p-4 flex items-center gap-4">
+            <div class="w-11 h-8 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
+              <i class="fa-solid fa-calendar-days"></i>
+            </div>
+            <div>
+              <p class="text-xs text-gray-400 uppercase tracking-wider">Miembro desde</p>
+              <p id="dato-fecha" class="font-semibold text-gray-700">-</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+        <!-- Cambiar contraseña (oculto hasta que cargue el perfil propio) -->
+    <div id="bloque-password" class="hidden mt-8 mb-10 rounded-3xl shadow-xl border border-gray-100 bg-white p-6 sm:p-10">
+      <h3 class="text-xl font-bold text-gray-800 flex items-center gap-2">
+        <i class="fa-solid fa-lock text-gray-400"></i> Cambiar contraseña
+      </h3>
+      <p class="text-sm text-gray-500 mt-1">Escribe tu contraseña actual para confirmar y luego la nueva.</p>
+
+      <div id="password-msg" class="hidden text-sm px-4 py-2 rounded-lg mt-4"></div>
+
+      <form id="form-password" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5 text-sm">
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider">Contraseña actual</label>
+          <input type="password" id="pw-actual" required autocomplete="current-password"
+                 class="w-full border border-gray-200 rounded-xl px-4 py-2.5 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500 transition">
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider">Nueva contraseña</label>
+          <input type="password" id="pw-nueva" required minlength="6" autocomplete="new-password"
+                 class="w-full border border-gray-200 rounded-xl px-4 py-2.5 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500 transition">
+        </div>
+        <div class="sm:col-span-2">
+          <button type="submit" class="px-6 py-2.5 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold rounded-xl shadow-md transition">
+            Actualizar contraseña
+          </button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+
+  <script>
+  (function () {
+    const $ = id => document.getElementById(id);
+
+    // Saludo según la hora
+    const h = new Date().getHours();
+    $('saludo').textContent = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+
+    const idUsuario = location.pathname.split('/').pop();
+
+    fetch('/usuarios/' + idUsuario)
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(u => {
+        $('nombre-usuario').textContent = u.nombre;
+        $('nombre').textContent = u.nombre;
+        $('correo').innerHTML = '<i class="fa-solid fa-envelope text-gray-400"></i> ' +
+                                u.correo.replace(/</g, '&lt;');
+        $('rol').textContent = u.rol;
+        $('dato-rol').textContent = u.rol;
+        $('dato-estado').textContent = u.estado;
+        $('dato-fecha').textContent = u.fechaRegistro
+          ? new Date(u.fechaRegistro + 'T00:00:00').toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' })
+          : '-';
+        $('bloque-password').classList.remove('hidden');
+      })
+      .catch(err => {   // 403: perfil de otra persona · 404: no existe
+        $('nombre-usuario').textContent = '';
+        $('error').textContent = err.message === '403' ? 'No tienes permiso para ver este perfil.'
+                               : err.message === '404' ? 'Este usuario no existe.'
+                               : 'No se pudo cargar el perfil.';
+        $('error').classList.remove('hidden');
+      });
+          $('form-password').addEventListener('submit', async e => {
+      e.preventDefault();
+      const box = $('password-msg');
+      const mostrar = (msg, ok) => {
+        box.textContent = msg;
+        box.className = 'text-sm px-4 py-2 rounded-lg mt-4 border ' +
+          (ok ? 'bg-green-50 border-green-200 text-green-700' : 'bg-red-50 border-red-200 text-red-700');
+      };
+      try {
+        const res = await fetch('/usuarios/' + idUsuario + '/contrasena', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ actual: $('pw-actual').value, nueva: $('pw-nueva').value })
+        });
+        if (res.ok) {
+          $('form-password').reset();
+          mostrar('Contraseña actualizada correctamente', true);
+        } else {
+          let msg = 'No se pudo cambiar la contraseña';
+          try { const d = await res.json(); if (d.error) msg = d.error; } catch (e) {}
+          mostrar(msg, false);
+        }
+      } catch (err) {
+        mostrar('No se pudo conectar con el servidor', false);
+      }
+    });
+  })();
+  </script>
+</section>
 </body>
 </html>

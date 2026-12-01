@@ -118,6 +118,17 @@ public class UsuarioService {
         return repo.delete(id);   // si tiene datos asociados, la FK ON DELETE RESTRICT responde 409
     }
 
+    /** El propio usuario cambia su contraseña, confirmando la actual. */
+    public void cambiarContrasena(int id, String actual, String nueva) {
+        if (vacio(actual)) throw new NegocioException("Escribe tu contraseña actual");
+        validarClave(nueva);                                   // mínimo 8
+        Usuario u = repo.findById(id).orElseThrow(() -> new NegocioException("Usuario no encontrado"));
+        if (!encoder.matches(actual, u.getContrasenaHash())) {
+            throw new NegocioException("La contraseña actual es incorrecta");
+        }
+        repo.actualizarContrasena(id, encoder.encode(nueva));  // RNF-01
+    }
+
     // ── Internos ──────────────────────────────────────────────────────────
     private Usuario crear(String nombre, String correo, String contrasena, String rol, String estado) {
         validarNombre(nombre);

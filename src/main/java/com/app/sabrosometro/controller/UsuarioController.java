@@ -17,6 +17,7 @@ import com.app.sabrosometro.model.Usuario;
 import com.app.sabrosometro.model.UsuarioDto;
 import com.app.sabrosometro.model.UsuarioEdicionRequest;
 import com.app.sabrosometro.model.UsuarioNuevoRequest;
+import com.app.sabrosometro.service.NegocioException;
 import com.app.sabrosometro.service.PermisoException;
 import com.app.sabrosometro.service.SesionService;
 import com.app.sabrosometro.service.UsuarioService;
@@ -32,6 +33,7 @@ import jakarta.servlet.http.HttpServletRequest;
  *   POST   /usuarios       + JSON      → crea (cualquier rol)     201   (admin)
  *   PUT    /usuarios/{id}  + JSON      → edita datos/rol/estado   200 · 404
  *   PUT    /usuarios/{id}/estado       → suspende o reactiva      200 · 404
+ *   PUT    /usuarios/{id}/contrasena   → cambia mi contraseña     204 · 400 · 403
  *   DELETE /usuarios/{id}              → elimina                  204 · 404 · 409
  */
 @RestController
@@ -39,6 +41,8 @@ import jakarta.servlet.http.HttpServletRequest;
 public class UsuarioController {
 
     record EstadoRequest(String estado) { }
+
+    record ContrasenaRequest(String actual, String nueva) { }
 
     private final UsuarioService service;
     private final SesionService sesion;
@@ -89,6 +93,19 @@ public class UsuarioController {
         return service.cambiarEstado(id, req.estado(), sesion.requerir(http))
                       .map(ResponseEntity::ok)
                       .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PutMapping("/{id}/contrasena")
+    public ResponseEntity<Void> cambiarContrasena(@PathVariable("id") int id,
+                                                @RequestBody ContrasenaRequest req,
+                                                HttpServletRequest http) {
+        Usuario actual = sesion.requerir(http);
+        if (actual.getIdUsuario() != id) {
+            throw new PermisoException("Solo puedes cambiar tu propia contraseña");
+        }
+        if (req == null) throw new NegocioException("Faltan los datos");
+        service.cambiarContrasena(id, req.actual(), req.nueva());
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{id}")
