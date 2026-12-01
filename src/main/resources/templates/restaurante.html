@@ -4,7 +4,7 @@
 <body>
 <section>
 <div class="max-w-5xl mx-auto px-4">
-    <a href="/restaurantes-pagina" class="text-sm text-blue-600 hover:underline">← Volver a la lista</a>
+    <a href="/restaurantes-pagina" class="text-sm font-bold text-blue-600 hover:underline">← Volver a la lista</a>
 
     <div id="error" class="hidden mt-4 bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2 rounded-lg"></div>
 
@@ -89,8 +89,10 @@
 
     <!-- Platos -->
     <h2 class="text-lg font-semibold text-gray-700 my-3">Platos</h2>
-    <!-- <ul id="platos" class="border border-gray-200 rounded-xl divide-y divide-gray-100 text-sm mb-6"></ul> -->
-    <div id="platos" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8"></div>
+    <ul id="platos" class="border border-gray-200 rounded-xl divide-y divide-gray-100 text-sm mb-6 bg-white"></ul>
+
+    <!-- Platos con fotos (no implementado) -->
+    <!-- <div id="platos" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8"></div> -->
     
 
     <!-- Ocasiones -->
@@ -279,8 +281,75 @@
   };
 
   // ── Platos (tarjetas) con sus notas (RN-09) ──
+  // async function cargarPlatos() {
+    // const cont = $('platos');
+    // try {
+    //   const res = await fetch('/platos/restaurante/' + idRest);
+    //   if (!res.ok) throw new Error(res.status);
+    //   const platos = await res.json();
+
+  //     // promedio, total y mi nota de cada plato; si falla, se muestran los platos sin notas
+  //     const notas = {};
+  //     try {
+  //       const rn = await fetch('/resenas/platos/restaurante/' + idRest);
+  //       if (rn.ok) (await rn.json()).forEach(n => { notas[n.idPlato] = n; });
+  //     } catch (e) {}
+
+  //     cont.innerHTML = '';
+  //     if (platos.length === 0) {
+  //       cont.innerHTML = '<p class="col-span-full text-center text-gray-400 text-xs py-6">Sin platos todavía.</p>';
+  //       return;
+  //     }
+  //     platos.forEach(p => {
+  //       const n = notas[p.idPlato];
+  //       const card = document.createElement('div');
+  //       card.className = 'group bg-white rounded-2xl shadow-md hover:shadow-xl border border-gray-100 overflow-hidden transition duration-300 hover:-translate-y-1';
+  //       card.innerHTML =
+  //         '<div class="relative h-48 overflow-hidden">' +
+  //           '<img class="w-full h-full object-cover group-hover:scale-105 transition duration-500" ' +
+  //                'src="https://tse1.mm.bing.net/th/id/OIP.G2HMoVaTQd3nu0MphZXUcAHaJf?r=0&rs=1&pid=ImgDetMain&o=7&rm=3" alt="">' +
+  //           '<span class="p-precio absolute top-3 right-3 bg-[#c8442f] text-white text-sm font-semibold px-3 py-1 rounded-full shadow"></span>' +
+  //         '</div>' +
+  //         '<div class="p-5">' +
+  //           '<p class="p-nombre text-lg font-bold text-gray-800 mb-1"></p>' +
+  //           '<p class="p-desc text-sm text-gray-500 line-clamp-3"></p>' +
+  //           '<p class="p-nota text-xs text-gray-500 mt-3"></p>' +
+  //           '<div class="p-estrellas mt-1"></div>' +
+  //         '</div>';
+
+  //       card.querySelector('.p-nombre').textContent = p.nombre;
+  //       card.querySelector('img').alt = p.nombre;
+  //       const d = card.querySelector('.p-desc');
+  //       if (p.descripcion) d.textContent = p.descripcion; else d.remove();
+  //       card.querySelector('.p-precio').textContent = dinero(p.precio);
+  //       card.querySelector('.p-nota').textContent =
+  //         (n && n.total > 0) ? '★ ' + Number(n.promedio).toFixed(1) + ' (' + n.total + ')' : 'Sin calificaciones';
+
+  //       const est = card.querySelector('.p-estrellas');
+  //       if (soyCliente) {
+  //         const mia = (n && n.miPuntuacion) ? n.miPuntuacion : 0;
+  //         for (let i = 1; i <= 5; i++) {
+  //           const b = document.createElement('button');
+  //           b.type = 'button';
+  //           b.textContent = '★';
+  //           b.title = 'Calificar con ' + i;
+  //           b.className = 'text-xl leading-none ' + (i <= mia ? 'text-yellow-500' : 'text-gray-300 hover:text-yellow-400');
+  //           b.addEventListener('click', () => calificarPlato(p.idPlato, i));
+  //           est.appendChild(b);
+  //         }
+  //       } else {
+  //         est.remove();
+  //       }
+  //       cont.appendChild(card);
+  //     });
+  //   } catch (err) {
+  //     cont.innerHTML = '<p class="col-span-full text-center text-gray-400 text-xs py-6">No se pudieron cargar los platos.</p>';
+  //   }
+  // }
+
+    // ── Platos con sus notas anterior  (RN-09) ──
   async function cargarPlatos() {
-    const cont = $('platos');
+    const ul = $('platos');
     try {
       const res = await fetch('/platos/restaurante/' + idRest);
       if (!res.ok) throw new Error(res.status);
@@ -293,37 +362,27 @@
         if (rn.ok) (await rn.json()).forEach(n => { notas[n.idPlato] = n; });
       } catch (e) {}
 
-      cont.innerHTML = '';
+      ul.innerHTML = '';
       if (platos.length === 0) {
-        cont.innerHTML = '<p class="col-span-full text-center text-gray-400 text-xs py-6">Sin platos todavía.</p>';
+        ul.innerHTML = '<li class="px-4 py-6 text-center text-gray-400 text-xs">Sin platos todavía.</li>';
         return;
       }
       platos.forEach(p => {
         const n = notas[p.idPlato];
-        const card = document.createElement('div');
-        card.className = 'group bg-white rounded-2xl shadow-md hover:shadow-xl border border-gray-100 overflow-hidden transition duration-300 hover:-translate-y-1';
-        card.innerHTML =
-          '<div class="relative h-48 overflow-hidden">' +
-            '<img class="w-full h-full object-cover group-hover:scale-105 transition duration-500" ' +
-                 'src="https://tse1.mm.bing.net/th/id/OIP.G2HMoVaTQd3nu0MphZXUcAHaJf?r=0&rs=1&pid=ImgDetMain&o=7&rm=3" alt="">' +
-            '<span class="p-precio absolute top-3 right-3 bg-[#c8442f] text-white text-sm font-semibold px-3 py-1 rounded-full shadow"></span>' +
-          '</div>' +
-          '<div class="p-5">' +
-            '<p class="p-nombre text-lg font-bold text-gray-800 mb-1"></p>' +
-            '<p class="p-desc text-sm text-gray-500 line-clamp-3"></p>' +
-            '<p class="p-nota text-xs text-gray-500 mt-3"></p>' +
-            '<div class="p-estrellas mt-1"></div>' +
-          '</div>';
-
-        card.querySelector('.p-nombre').textContent = p.nombre;
-        card.querySelector('img').alt = p.nombre;
-        const d = card.querySelector('.p-desc');
+        const li = document.createElement('li');
+        li.className = 'px-4 py-3 flex justify-between gap-4';
+        li.innerHTML = '<div><span class="font-bold text-brown-500 p-nombre"></span>' +
+                       '<p class="text-xs text-gray-400 p-desc"></p></div>' +
+                       '<div class="text-right shrink-0"><span class="text-gray-600 p-precio"></span>' +
+                       '<p class="text-xs text-gray-500 p-nota"></p><div class="p-estrellas"></div></div>';
+        li.querySelector('.p-nombre').textContent = p.nombre;
+        const d = li.querySelector('.p-desc');
         if (p.descripcion) d.textContent = p.descripcion; else d.remove();
-        card.querySelector('.p-precio').textContent = dinero(p.precio);
-        card.querySelector('.p-nota').textContent =
+        li.querySelector('.p-precio').textContent = dinero(p.precio);
+        li.querySelector('.p-nota').textContent =
           (n && n.total > 0) ? '★ ' + Number(n.promedio).toFixed(1) + ' (' + n.total + ')' : 'Sin calificaciones';
 
-        const est = card.querySelector('.p-estrellas');
+        const cont = li.querySelector('.p-estrellas');
         if (soyCliente) {
           const mia = (n && n.miPuntuacion) ? n.miPuntuacion : 0;
           for (let i = 1; i <= 5; i++) {
@@ -331,76 +390,19 @@
             b.type = 'button';
             b.textContent = '★';
             b.title = 'Calificar con ' + i;
-            b.className = 'text-xl leading-none ' + (i <= mia ? 'text-yellow-500' : 'text-gray-300 hover:text-yellow-400');
+            b.className = 'text-lg leading-none ' + (i <= mia ? 'text-yellow-500' : 'text-gray-300 hover:text-yellow-400');
             b.addEventListener('click', () => calificarPlato(p.idPlato, i));
-            est.appendChild(b);
+            cont.appendChild(b);
           }
         } else {
-          est.remove();
+          cont.remove();
         }
-        cont.appendChild(card);
+        ul.appendChild(li);
       });
     } catch (err) {
-      cont.innerHTML = '<p class="col-span-full text-center text-gray-400 text-xs py-6">No se pudieron cargar los platos.</p>';
+      ul.innerHTML = '<li class="px-4 py-6 text-center text-gray-400 text-xs">No se pudieron cargar los platos.</li>';
     }
   }
-
-    // ── Platos con sus notas anterior  (RN-09) ──
-  // async function cargarPlatos() {
-  //   const ul = $('platos');
-  //   try {
-  //     const res = await fetch('/platos/restaurante/' + idRest);
-  //     if (!res.ok) throw new Error(res.status);
-  //     const platos = await res.json();
-
-  //     // promedio, total y mi nota de cada plato; si falla, se muestran los platos sin notas
-  //     const notas = {};
-  //     try {
-  //       const rn = await fetch('/resenas/platos/restaurante/' + idRest);
-  //       if (rn.ok) (await rn.json()).forEach(n => { notas[n.idPlato] = n; });
-  //     } catch (e) {}
-
-  //     ul.innerHTML = '';
-  //     if (platos.length === 0) {
-  //       ul.innerHTML = '<li class="px-4 py-6 text-center text-gray-400 text-xs">Sin platos todavía.</li>';
-  //       return;
-  //     }
-  //     platos.forEach(p => {
-  //       const n = notas[p.idPlato];
-  //       const li = document.createElement('li');
-  //       li.className = 'px-4 py-3 flex justify-between gap-4';
-  //       li.innerHTML = '<div><span class="font-medium text-gray-700 p-nombre"></span>' +
-  //                      '<p class="text-xs text-gray-400 p-desc"></p></div>' +
-  //                      '<div class="text-right shrink-0"><span class="text-gray-600 p-precio"></span>' +
-  //                      '<p class="text-xs text-gray-500 p-nota"></p><div class="p-estrellas"></div></div>';
-  //       li.querySelector('.p-nombre').textContent = p.nombre;
-  //       const d = li.querySelector('.p-desc');
-  //       if (p.descripcion) d.textContent = p.descripcion; else d.remove();
-  //       li.querySelector('.p-precio').textContent = dinero(p.precio);
-  //       li.querySelector('.p-nota').textContent =
-  //         (n && n.total > 0) ? '★ ' + Number(n.promedio).toFixed(1) + ' (' + n.total + ')' : 'Sin calificaciones';
-
-  //       const cont = li.querySelector('.p-estrellas');
-  //       if (soyCliente) {
-  //         const mia = (n && n.miPuntuacion) ? n.miPuntuacion : 0;
-  //         for (let i = 1; i <= 5; i++) {
-  //           const b = document.createElement('button');
-  //           b.type = 'button';
-  //           b.textContent = '★';
-  //           b.title = 'Calificar con ' + i;
-  //           b.className = 'text-lg leading-none ' + (i <= mia ? 'text-yellow-500' : 'text-gray-300 hover:text-yellow-400');
-  //           b.addEventListener('click', () => calificarPlato(p.idPlato, i));
-  //           cont.appendChild(b);
-  //         }
-  //       } else {
-  //         cont.remove();
-  //       }
-  //       ul.appendChild(li);
-  //     });
-  //   } catch (err) {
-  //     ul.innerHTML = '<li class="px-4 py-6 text-center text-gray-400 text-xs">No se pudieron cargar los platos.</li>';
-  //   }
-  // }
 
   async function calificarPlato(idPlato, puntuacion) {
     ocultarError();

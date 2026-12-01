@@ -43,10 +43,11 @@ public class SeguridadInterceptor implements HandlerInterceptor {
     private static final Set<String> ESCRITURA = Set.of("POST", "PUT", "PATCH", "DELETE");
 
     private static final List<Regla> REGLAS = List.of(
-        // ── Usuarios: solo el administrador; cada quien puede leer su propio perfil
-        //    y cambiar su propia contraseña (el controller compara el id con el de la sesión).
-        r(Set.of("GET"), "/usuarios/{id:\\d+}"),
-        r(Set.of("PUT"), "/usuarios/{id:\\d+}/contrasena"),
+        // ── Usuarios: solo el administrador; cada quien puede leer su propio perfil,
+        //    cambiar su contraseña y subir su foto (el controller compara el id con el de la sesión).
+        r(Set.of("GET"),  "/usuarios/{id:\\d+}"),
+        r(Set.of("PUT"),  "/usuarios/{id:\\d+}/contrasena"),
+        r(Set.of("POST"), "/usuarios/{id:\\d+}/foto"),
         r("/usuarios", ADMIN), r("/usuarios/**", ADMIN),
 
         // ── Restaurantes: crear/eliminar solo admin; editar admin o dueño (RF-11, RF-14)

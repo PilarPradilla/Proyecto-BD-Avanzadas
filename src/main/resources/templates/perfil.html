@@ -74,7 +74,18 @@
       </div>
     </div>
 
-        <!-- Cambiar contraseña (oculto hasta que cargue el perfil propio) -->
+    <!-- Cambiar foto (solo en el perfil propio) -->
+    <div id="bloque-foto" class="hidden mt-8 rounded-3xl shadow-xl border border-gray-100 bg-white p-6 sm:p-10">
+      <h3 class="text-xl font-bold text-gray-800 flex items-center gap-2">
+        <i class="fa-solid fa-image text-gray-400"></i> Foto de perfil
+      </h3>
+      <p class="text-sm text-gray-500 mt-1">Elige una imagen JPG o PNG (máx. 5 MB). Se sube automáticamente.</p>
+      <div id="foto-msg" class="hidden text-sm px-4 py-2 rounded-lg mt-4"></div>
+      <input type="file" id="foto-input" accept="image/png,image/jpeg"
+             class="mt-4 block w-full text-sm text-gray-600 file:mr-4 file:py-2.5 file:px-5 file:rounded-xl file:border-0 file:bg-red-500 file:text-white file:font-semibold hover:file:bg-red-600 file:cursor-pointer">
+    </div>
+
+    <!-- Cambiar contraseña (oculto hasta que cargue el perfil propio) -->
     <div id="bloque-password" class="hidden mt-8 mb-10 rounded-3xl shadow-xl border border-gray-100 bg-white p-6 sm:p-10">
       <h3 class="text-xl font-bold text-gray-800 flex items-center gap-2">
         <i class="fa-solid fa-lock text-gray-400"></i> Cambiar contraseña
@@ -104,81 +115,123 @@
 
   </div>
 
-  <script>
-  (function () {
-    const $ = id => document.getElementById(id);
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
 
-    // Saludo según la hora
-    const h = new Date().getHours();
-    $('saludo').textContent = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+  // Saludo según la hora
+  const h = new Date().getHours();
+  $('saludo').textContent = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
 
-    const idUsuario = location.pathname.split('/').pop();
+  const idUsuario = location.pathname.split('/').pop();
 
-    fetch('/usuarios/' + idUsuario)
-      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(u => {
-        $('nombre-usuario').textContent = u.nombre;
-        $('nombre').textContent = u.nombre;
-        $('correo').innerHTML = '<i class="fa-solid fa-envelope text-gray-400"></i> ' +
-                                u.correo.replace(/</g, '&lt;');
-        $('rol').textContent = u.rol;
-        $('dato-rol').textContent = u.rol;
-        $('dato-estado').textContent = u.estado;
-        $('dato-fecha').textContent = u.fechaRegistro
-          ? new Date(u.fechaRegistro + 'T00:00:00').toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' })
-          : '-';
-        $('bloque-password').classList.remove('hidden');
+  fetch('/usuarios/' + idUsuario)
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(u => {
+      $('nombre-usuario').textContent = u.nombre;
+      $('nombre').textContent = u.nombre;
+      $('correo').innerHTML = '<i class="fa-solid fa-envelope text-gray-400"></i> ' +
+                              u.correo.replace(/</g, '&lt;');
+      $('rol').textContent = u.rol;
+      $('dato-rol').textContent = u.rol;
+      $('dato-estado').textContent = u.estado;
+      $('dato-fecha').textContent = u.fechaRegistro
+        ? new Date(u.fechaRegistro + 'T00:00:00').toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' })
+        : '-';
+      $('bloque-password').classList.remove('hidden');
 
-      // La foto se trae desde un Json donde estan los link (para no tener que descargar las fotos por ahora)
-        const FOTO_DEF = $('foto-perfil').src;   // imagen por defecto
-        fetch('/img/usuarios/imagenes.json')
-          .then(r => r.ok ? r.json() : {})
-          .then(d => {
-            const url = d.usuarios && d.usuarios[u.idUsuario];
-            if (url) {
-              const img = $('foto-perfil');
-              img.onerror = () => { img.onerror = null; img.src = FOTO_DEF; };   // si el link está roto
-              img.src = url;
-            }
-          })
-          .catch(() => {});
+      // Foto: primero la subida por el usuario, luego el link del JSON, luego la de siempre
+      const sesion = JSON.parse(sessionStorage.getItem('usuario') || 'null');
+      const FOTO_DEF = $('foto-perfil').src;
+      let urlJson = null;
 
-      })
-      .catch(err => {   // 403: perfil de otra persona · 404: no existe
-        $('nombre-usuario').textContent = '';
-        $('error').textContent = err.message === '403' ? 'No tienes permiso para ver este perfil.'
-                               : err.message === '404' ? 'Este usuario no existe.'
-                               : 'No se pudo cargar el perfil.';
-        $('error').classList.remove('hidden');
-      });
-          $('form-password').addEventListener('submit', async e => {
-      e.preventDefault();
-      const box = $('password-msg');
-      const mostrar = (msg, ok) => {
-        box.textContent = msg;
-        box.className = 'text-sm px-4 py-2 rounded-lg mt-4 border ' +
-          (ok ? 'bg-green-50 border-green-200 text-green-700' : 'bg-red-50 border-red-200 text-red-700');
+      window.ponerFoto = function () {
+        const img = $('foto-perfil');
+        img.onerror = () => {
+          img.onerror = () => { img.onerror = null; img.src = FOTO_DEF; };
+          img.src = urlJson || FOTO_DEF;
+        };
+        img.src = '/img/usuarios/' + u.idUsuario + '.jpg?t=' + Date.now();   // t evita la caché
       };
-      try {
-        const res = await fetch('/usuarios/' + idUsuario + '/contrasena', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ actual: $('pw-actual').value, nueva: $('pw-nueva').value })
-        });
-        if (res.ok) {
-          $('form-password').reset();
-          mostrar('Contraseña actualizada correctamente', true);
-        } else {
-          let msg = 'No se pudo cambiar la contraseña';
-          try { const d = await res.json(); if (d.error) msg = d.error; } catch (e) {}
-          mostrar(msg, false);
-        }
-      } catch (err) {
-        mostrar('No se pudo conectar con el servidor', false);
-      }
+
+      fetch('/img/usuarios/imagenes.json')
+        .then(r => r.ok ? r.json() : {})
+        .then(d => { urlJson = d.usuarios && d.usuarios[u.idUsuario]; })
+        .catch(() => {})
+        .finally(() => window.ponerFoto());
+
+      // el formulario de foto solo aparece en tu propio perfil
+      if (sesion && sesion.idUsuario === u.idUsuario) $('bloque-foto').classList.remove('hidden');
+    })
+    .catch(err => {   // 403: perfil de otra persona · 404: no existe
+      $('nombre-usuario').textContent = '';
+      $('error').textContent = err.message === '403' ? 'No tienes permiso para ver este perfil.'
+                             : err.message === '404' ? 'Este usuario no existe.'
+                             : 'No se pudo cargar el perfil.';
+      $('error').classList.remove('hidden');
     });
-  })();
-  </script>
+
+  // ── Subir foto ──
+  $('foto-input').addEventListener('change', async () => {
+    const f = $('foto-input').files[0];
+    const b = $('foto-msg');
+    const mensaje = (msg, ok) => {
+      b.textContent = msg;
+      b.className = 'text-sm px-4 py-2 rounded-lg mt-4 border ' +
+        (ok ? 'bg-green-50 border-green-200 text-green-700' : 'bg-red-50 border-red-200 text-red-700');
+    };
+    if (!f) return;
+    if (!['image/jpeg', 'image/png'].includes(f.type)) { mensaje('Usa una imagen JPG o PNG', false); return; }
+    if (f.size > 5 * 1024 * 1024) { mensaje('La imagen no puede superar 5 MB', false); return; }
+
+    const datos = new FormData();
+    datos.append('foto', f);
+    mensaje('Subiendo...', true);
+    try {
+      const res = await fetch('/usuarios/' + idUsuario + '/foto', { method: 'POST', body: datos });
+      if (res.ok) {
+        mensaje('Foto actualizada correctamente', true);
+        if (window.ponerFoto) window.ponerFoto();
+      } else {
+        let msg = 'No se pudo subir la foto (' + res.status + ')';
+        try { const d = await res.json(); if (d.error) msg = d.error; } catch (e) {}
+        mensaje(msg, false);
+      }
+    } catch (err) {
+      mensaje('No se pudo conectar con el servidor', false);
+    }
+    $('foto-input').value = '';
+  });
+
+  // ── Cambiar contraseña ──
+  $('form-password').addEventListener('submit', async e => {
+    e.preventDefault();
+    const box = $('password-msg');
+    const mostrar = (msg, ok) => {
+      box.textContent = msg;
+      box.className = 'text-sm px-4 py-2 rounded-lg mt-4 border ' +
+        (ok ? 'bg-green-50 border-green-200 text-green-700' : 'bg-red-50 border-red-200 text-red-700');
+    };
+    try {
+      const res = await fetch('/usuarios/' + idUsuario + '/contrasena', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ actual: $('pw-actual').value, nueva: $('pw-nueva').value })
+      });
+      if (res.ok) {
+        $('form-password').reset();
+        mostrar('Contraseña actualizada correctamente', true);
+      } else {
+        let msg = 'No se pudo cambiar la contraseña';
+        try { const d = await res.json(); if (d.error) msg = d.error; } catch (e) {}
+        mostrar(msg, false);
+      }
+    } catch (err) {
+      mostrar('No se pudo conectar con el servidor', false);
+    }
+  });
+})();
+</script>
 </section>
 </body>
 </html>

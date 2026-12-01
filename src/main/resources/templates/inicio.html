@@ -27,7 +27,7 @@
                 class="bg-white/10 hover:bg-white/20 backdrop-blur text-white font-semibold px-8 py-3.5 rounded-xl border border-white/40 transition">
                 Cómo funciona
             </a>
-            <a id="btn-principal" href="/mi-restaurante"
+           <a id="btn-principal" href="/restaurantes-pagina"
                 class="bg-red-600 hover:bg-red-700 text-white font-semibold px-8 py-3.5 rounded-xl shadow-lg transition hover:-translate-y-0.5">
                 Ver restaurantes <i class="fa-solid fa-arrow-right ml-1"></i>
             </a>
@@ -121,7 +121,7 @@
       <h2 id="cta-titulo" class="text-2xl sm:text-3xl font-extrabold text-white">¿Listo para tu próxima comida?</h2>
       <p id="cta-texto" class="text-red-50 mt-2">Miles de sabores te esperan. Empieza a explorar ahora.</p>
       <a id="cta-boton" href="/restaurantes-pagina"
-         class="inline-block mt-6 bg-white text-[#c8442f] hover:bg-red-50 font-bold px-8 py-3.5 rounded-xl shadow-lg transition hover:-translate-y-0.5">
+        class="inline-block mt-6 bg-white text-[#c8442f] hover:bg-red-50 font-bold px-8 py-3.5 rounded-xl shadow-lg transition hover:-translate-y-0.5">
         Ver restaurantes
       </a>
     </div>
@@ -130,34 +130,34 @@
 
   </div>
 
-  <script>
-  (function () {
-    let sesion = null;
-    try { sesion = JSON.parse(sessionStorage.getItem('usuario')); } catch (e) {}
-    if (!sesion || sesion.rol !== 'dueño') return;   // clientes y admin ven la página normal
+<script>
+(function () {
+  let sesion = null;
+  try { sesion = JSON.parse(sessionStorage.getItem('usuario')); } catch (e) {}
+  if (!sesion || sesion.rol !== 'dueño') return;   // cliente y admin: se quedan con /restaurantes
 
-    const $ = id => document.getElementById(id);
+  const $ = id => document.getElementById(id);
 
-    // Textos para el dueño
-    $('hero-badge').textContent = 'Panel del dueño';
-    $('hero-titulo').innerHTML  = 'Gestiona tu restaurante';
-    $('hero-texto').textContent = 'Revisa tus calificaciones, comentarios y mantén tu información al día.';
-    $('btn-principal').innerHTML = 'Ver mi restaurante <i class="fa-solid fa-arrow-right ml-1"></i>';
-    $('btn-secundario').href = '#panel-dueno';   // baja a la sección del dueño
+  // Textos para el dueño
+  $('hero-badge').textContent = 'Panel del dueño';
+  $('hero-titulo').innerHTML  = 'Gestiona tu restaurante';
+  $('hero-texto').textContent = 'Revisa tus calificaciones, comentarios y mantén tu información al día.';
+  $('btn-principal').innerHTML = 'Ver mi restaurante <i class="fa-solid fa-arrow-right ml-1"></i>';
+  $('btn-secundario').href = '#panel-dueno';
 
-    $('cta-titulo').textContent = '¿Listo para ver cómo te va?';
-    $('cta-texto').textContent  = 'Revisa lo que dicen tus clientes sobre tu restaurante.';
-    $('cta-boton').textContent  = 'Ver mi restaurante';
+  $('cta-titulo').textContent = '¿Listo para ver cómo te va?';
+  $('cta-texto').textContent  = 'Revisa lo que dicen tus clientes sobre tu restaurante.';
+  $('cta-boton').textContent  = 'Ver mi restaurante';
 
-    // Ocultar lo pensado para clientes y mostrar lo del dueño
-    document.querySelectorAll('.seccion-cliente').forEach(el => el.classList.add('hidden'));
-    $('panel-dueno').classList.remove('hidden');
+  // Rutas del dueño
+  $('btn-principal').href = '/mi-restaurante';
+  $('cta-boton').href     = '/mi-restaurante';
 
-    // Buscar el restaurante de este dueño y apuntar los botones a él
-    $('btn-principal').href = '/mi-restaurante';
-    $('cta-boton').href = '/mi-restaurante';
-  })();
-  </script>
+  // Ocultar lo pensado para clientes y mostrar lo del dueño
+  document.querySelectorAll('.seccion-cliente').forEach(el => el.classList.add('hidden'));
+  $('panel-dueno').classList.remove('hidden');
+})();
+</script>
 </section>
 </body>
 </html>
