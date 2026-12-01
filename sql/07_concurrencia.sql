@@ -1,3 +1,8 @@
+-- TRIGGER FUNCTION: fn_actualizar_promedio_restaurante (RN-13, AFTER)
+-- Se ejecuta después de insertar, modificar o borrar una calificación de restaurante.
+-- Recalcula promedio_general y total_calificaciones del restaurante.
+-- Bloquea primero la fila del restaurante (FOR UPDATE): sin eso, dos reseñas
+-- simultáneas se pisaban y total_calificaciones quedaba 1 menos (actualización perdida).
 CREATE OR REPLACE FUNCTION fn_actualizar_promedio_restaurante()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE

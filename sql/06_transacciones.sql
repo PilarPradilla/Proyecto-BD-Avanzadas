@@ -1,9 +1,18 @@
+-- TRIGGER: trg_usuario_no_suspendido_comentario (RN-14, BEFORE)
+-- Se dispara antes de insertar un comentario o de cambiar su texto.
+-- Rechaza la operación si el usuario está suspendido.
+-- No se dispara en otros UPDATE, para que el administrador pueda ocultar
+-- los comentarios de un usuario que ya está suspendido.
 DROP TRIGGER IF EXISTS trg_usuario_no_suspendido_comentario ON comentario;
 CREATE TRIGGER trg_usuario_no_suspendido_comentario
 BEFORE INSERT OR UPDATE OF texto ON comentario
 FOR EACH ROW
 EXECUTE FUNCTION fn_usuario_no_suspendido();
 
+-- PROCEDIMIENTO: pr_suspender_usuario
+-- Se llama cuando un administrador suspende a un usuario.
+-- Valida los permisos, bloquea la fila del usuario (FOR UPDATE), lo suspende y oculta sus comentarios.
+-- Todo ocurre en una sola transacción: si algo falla, no se cambia nada.
 CREATE OR REPLACE PROCEDURE pr_suspender_usuario(
     p_id_admin INT, p_id_usuario INT, INOUT p_comentarios_ocultos INT DEFAULT 0)
 LANGUAGE plpgsql AS $$
@@ -30,6 +39,10 @@ BEGIN
 END;
 $$;
 
+-- PROCEDIMIENTO: pr_ajustar_precios_menu
+-- Se llama cuando un dueño sube o baja todos los precios de su menú un porcentaje.
+-- Es todo o nada: si un solo precio queda inválido se revierte el menú completo.
+-- El trigger RN-15 guarda el historial de cada plato modificado.
 CREATE OR REPLACE PROCEDURE pr_ajustar_precios_menu(
     p_id_dueno INT, p_id_restaurante INT, p_porcentaje NUMERIC, INOUT p_platos_modificados INT DEFAULT 0)
 LANGUAGE plpgsql AS $$
