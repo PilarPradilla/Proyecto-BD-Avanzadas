@@ -158,4 +158,11 @@ public class RestauranteRepository {
             idDueno, nombre, tipoComida, direccion, zona, telefono,
             horaApertura, horaCierre, platosJson);
     }
+
+    /** Id del restaurante por (nombre, dirección): el procedimiento garantiza que no se repite la pareja. */
+    public Integer idPorNombreYDireccion(String nombre, String direccion) {
+        return jdbc.queryForObject(
+                "SELECT id_restaurante FROM restaurante WHERE nombre = ? AND direccion = ?",
+                Integer.class, nombre, direccion);
+    }
 }

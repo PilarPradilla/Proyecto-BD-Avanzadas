@@ -1,5 +1,6 @@
 package com.app.sabrosometro.service;
 
+import java.awt.image.BufferedImage;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.HashSet;
@@ -8,6 +9,7 @@ import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.app.sabrosometro.model.PlatoInicial;
 import com.app.sabrosometro.model.RestauranteConMenuRequest;
@@ -30,14 +32,18 @@ public class RestauranteMenuService {
 
     private final RestauranteRepository repo;
     private final ObjectMapper mapper;
+    private final FotoRestauranteService fotos;
 
-    public RestauranteMenuService(RestauranteRepository repo, ObjectMapper mapper) {
+    public RestauranteMenuService(RestauranteRepository repo, ObjectMapper mapper,
+                                  FotoRestauranteService fotos) {
         this.repo = repo;
         this.mapper = mapper;
+        this.fotos = fotos;
     }
 
+    /** imagen es opcional (puede ser null): sin imagen queda la foto por defecto de siempre. */
     @Transactional
-    public void registrar(RestauranteConMenuRequest r) {
+    public void registrar(RestauranteConMenuRequest r, MultipartFile imagen) {
         if (r == null) {
             throw new NegocioException("Faltan los datos del restaurante");
         }
@@ -57,11 +63,20 @@ public class RestauranteMenuService {
 
         List<PlatoInicial> platos = validarMenu(r.platos());
 
+        // La imagen se valida ANTES de tocar la base: si es inválida no se crea nada.
+        BufferedImage img = fotos.validar(imagen);
+
         try {
             repo.registrarConMenu(r.idDueno(), nombre, tipo, direccion, zona, telefono,
                     apertura.toString(), cierre.toString(), mapper.writeValueAsString(platos));
         } catch (tools.jackson.core.JacksonException e) {
             throw new NegocioException("No se pudo leer el menú enviado");
+        }
+
+        // Ya existe el restaurante: la imagen se guarda con su id. Si falla, la excepción
+        // revierte la transacción y tampoco queda el restaurante (todo o nada).
+        if (img != null) {
+            fotos.guardar(repo.idPorNombreYDireccion(nombre, direccion), img);
         }
     }
 

@@ -7,6 +7,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import com.app.sabrosometro.service.ConflictoException;
 import com.app.sabrosometro.service.NegocioException;
@@ -49,6 +50,15 @@ public class ManejadorErrores {
     public ResponseEntity<Map<String, String>> jsonInvalido(HttpMessageNotReadableException e) {
         return ResponseEntity.badRequest().body(Map.of("error",
                 "El cuerpo de la petición no es un JSON válido o tiene un campo con tipo incorrecto"));
+    }
+
+    /** Archivo por encima de spring.servlet.multipart.max-file-size → 400 con el formato {"error": ...}. */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, String>> archivoGrande(MaxUploadSizeExceededException e) {
+        String causa = e.getMostSpecificCause().getMessage();
+        System.err.println("[multipart] rechazado por tamaño: " + causa);   // para ver el motivo real en la consola
+        return ResponseEntity.badRequest().body(Map.of("error",
+                "El servidor rechazó el archivo por tamaño (máx. 5 MB por imagen). Detalle: " + causa));
     }
 
     // ── Errores de PostgreSQL ─────────────────────────────────────────

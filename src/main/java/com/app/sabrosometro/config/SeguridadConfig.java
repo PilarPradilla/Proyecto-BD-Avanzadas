@@ -30,5 +30,9 @@ public class SeguridadConfig implements WebMvcConfigurer {
         registry.addResourceHandler("/img/usuarios/**")
                 .addResourceLocations("file:src/main/resources/static/img/usuarios/")
                 .setCachePeriod(0);
+        // Fotos de restaurantes: las nuevas se ven sin reiniciar (carpeta en disco, no en target/classes)
+        registry.addResourceHandler("/img/restaurantes/**")
+                .addResourceLocations("file:src/main/resources/static/img/restaurantes/")
+                .setCachePeriod(0);
     }
 }
